@@ -39,11 +39,11 @@
 
 <p>The model below is the CAD assembly as the simulator sees it, link by link. The leg slider drives the real five-bar geometry, so the knees and wheels move the way they do on the robot.</p>
 <figure class="project-figure primus-viewer" id="primus-3d" data-models="/files/primus/model/">
-  <div class="pv-stage"><img src="/images/primus/model-render.jpg" width="1280" height="800" alt="PRIMUS rendered in Blender from the CAD: a dark grey body on two aluminium five-bar legs, each ending in a black wheel." loading="lazy"></div>
+  <div class="pv-stage"><img src="/images/primus/model-render.jpg" width="1280" height="800" alt="PRIMUS rendered from the CAD in its real finish: a black printed body on two five-bar legs with aluminium plates, each ending in a black wheel." loading="lazy"></div>
   <figcaption>Every component of the Fusion 360 assembly, with its CAD appearance, posed link by link with the same kinematics as the simulator. Hidden internals are simplified to keep the download near 7.5 MB. The leg length runs over the operating range, 0.18–0.52 m from hip to axle.</figcaption>
 </figure>
 <script type="importmap">{"imports":{"three":"/assets/vendor/three/three.module.min.js","three/addons/":"/assets/vendor/three/addons/"}}</script>
-<script type="module" src="/assets/primus-viewer.js?v=hq1"></script>
+<script type="module" src="/assets/primus-viewer.js?v=hq2"></script>
 
 <h2>The robot at a glance</h2>
 <table class="primus-specs">
@@ -183,7 +183,7 @@ python3 scripts/run_quest_viewer.py          # pilot from a Meta Quest 3 or a de
 </code></pre>
 <p>The robot starts parked on its landing gear and stands up by itself.</p>
 <h2>Building one</h2>
-<p>The <a href="/portfolio/primus-assembly/">build guide</a> takes PRIMUS from loose parts to a standing robot in thirty-four steps, starting with the inside of the actuators. Each step plays as a 3D animation generated from the Fusion 360 assembly, in an order the parts allow, and the page ends with the full bill of materials. It is also available <a href="/files/primus/primus-assembly-guide.pdf">as a PDF</a>. The CAD-derived meshes, the simulator and the controller are in the <a href="https://github.com/roandr694/PRIMUS">PRIMUS repository</a>.</p>
+<p>The <a href="/portfolio/primus-assembly/">build guide</a> takes PRIMUS from loose parts to a standing robot in thirty-seven steps, starting with the inside of the actuators. Each step plays as a 3D animation generated from the Fusion 360 assembly, in an order checked against the geometry so that every part has a free path to its place, and the page ends with the full bill of materials. The same steps are also drawn as a <a href="/files/primus/primus-build-manual.pdf">printable black-and-white manual</a>. The CAD-derived meshes, the simulator and the controller are in the <a href="https://github.com/roandr694/PRIMUS">PRIMUS repository</a>.</p>
 <h2>Status</h2>
 <p>The robot is built, and everything above has been validated in simulation. The next step is the hardware side. The actuators still need to be characterised for peak torque, speed, rotor inertia and backlash, since the simulator uses estimates for all four. After that come the drivers and state estimation on the real robot, then the controller and, at reduced authority at first, the learned policies on the Jetson. Until then, every number on this page is a simulation result.</p>
 </div></main>

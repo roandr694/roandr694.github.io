@@ -7,6 +7,10 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 const root = document.querySelector('[data-build]');
 if (root) init(root).catch(error => {
@@ -53,11 +57,25 @@ async function init(root) {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   stage.prepend(renderer.domElement);
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0xeae8e2);
+  scene.background = new THREE.Color(0xe9e7e2);
   const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environmentIntensity = 0.75;
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.03).texture;
+  scene.environmentIntensity = 0.85;
   const camera = new THREE.PerspectiveCamera(32, 1, 0.005, 30);
+  // ambient occlusion makes contact between parts readable; skipped on small or weak devices
+  const lowPower = !stillMode && (Math.min(innerWidth, innerHeight) < 560 || (navigator.hardwareConcurrency || 8) <= 4 || params.has('noao'));
+  let composer = null;
+  if (!lowPower) {
+    composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }));
+    composer.addPass(new RenderPass(scene, camera));
+    const ao = new GTAOPass(scene, camera, 1, 1);
+    ao.updateGtaoMaterial({ radius: 0.03, distanceExponent: 1.4, thickness: 1.2, scale: 1.25, samples: 16, distanceFallOff: 1 });
+    ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 5, rings: 2, samples: 16 });
+    ao.blendIntensity = 0.85;
+    composer.addPass(ao);
+    composer.addPass(new OutputPass());
+  }
+  const draw = () => composer ? composer.render() : renderer.render(scene, camera);
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true; controls.dampingFactor = 0.08; controls.screenSpacePanning = true;
   let autoCam = true;
@@ -65,10 +83,11 @@ async function init(root) {
 
   // bench frame: Z up (CAD-like); three.js is Y up
   const world = new THREE.Group(); world.rotation.x = -Math.PI / 2; scene.add(world);
-  const key = new THREE.DirectionalLight(0xffffff, 2.2);
-  key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02;
+  const key = new THREE.DirectionalLight(0xfff6ec, 2.6);
+  key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0003; key.shadow.normalBias = 0.015; key.shadow.radius = 3;
   scene.add(key, key.target);
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8478, 0.55));
+  const fill = new THREE.DirectionalLight(0xdfe8ff, 0.6); fill.position.set(-2, 1.2, -1.5); scene.add(fill);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x6f6a62, 0.35));
   const bench = makeBench(); world.add(bench);
   const work = new THREE.Group(); world.add(work);             // all parts live here, in CAD coordinates
   const tools = new THREE.Group(); world.add(tools);
@@ -148,7 +167,7 @@ async function init(root) {
       const n = (a.parts || []).length;
       let dur, stag = 0, each = 0;
       if (a.type === 'orient' || a.type === 'move') dur = 1.7;
-      else if (a.type === 'join') dur = 2.4;
+      else if (a.type === 'join') dur = a.d ? 3.0 : 2.4;
       else if (a.type === 'screw') { each = 1.7; stag = n > 1 ? clamp(5.5 / n, 0.22, 1.25) : 0; dur = each + stag * (n - 1); }
       else if (a.type === 'insert') { each = 1.7; stag = n > 1 ? clamp(4.5 / n, 0.22, 1.1) : 0; dur = each + stag * (n - 1); }
       else if (a.type === 'nut') { each = 1.1; stag = n > 1 ? clamp(2.8 / n, 0.12, 0.5) : 0; dur = each + stag * (n - 1); }
@@ -287,7 +306,7 @@ async function init(root) {
       } else if (a.type === 'join') {
         const from = stations[a.group] || { offset: [0, 0, 0], rot: ORIENT0 };
         const to = a.into ? (stations[a.into] || { offset: [0, 0, 0], rot: ORIENT0 }) : { offset: [0, 0, 0], rot: ORIENT0 };
-        if (u < 1) stationLerp[a.group] = { from: stationXform(from), to: stationXform(to), u: ease(u), arc: Math.sin(Math.PI * u) * 0.08, join: true, intoGroup: a.into || null };
+        if (u < 1) stationLerp[a.group] = { from: stationXform(from), to: stationXform(to), u: a.d ? u : ease(u), arc: a.d ? 0 : Math.sin(Math.PI * u) * 0.08, join: true, intoGroup: a.into || null, d: a.d || null, dist: a.dist || 0.07 };
         else { for (const [id, g] of Object.entries(placed)) if (g === a.group) placed[id] = a.into || null; delete stations[a.group]; }
       } else {
         const n = a.parts.length;
@@ -347,7 +366,13 @@ async function init(root) {
         const from = fullMatrix(g, L.from, A.shift[g] || sh);
         const into = L.join ? L.intoGroup : g;
         const to = into == null ? fullMatrix(null, null, B.shift[''] || mainShift) : fullMatrix(into, L.to, B.shift[into] || sh);
-        m = lerpMatrix(from, to, L.u, L.arc);
+        if (L.d) {
+          // first bring it to a pose straight out along d from the final one, then slide it home
+          const dir = V(L.d).transformDirection(to);
+          const hover = new THREE.Matrix4().makeTranslation(dir.x * L.dist, dir.y * L.dist, dir.z * L.dist).multiply(to);
+          const k = 0.62;
+          m = L.u < k ? lerpMatrix(from, hover, ease(L.u / k), Math.sin(Math.PI * L.u / k) * 0.05) : lerpMatrix(hover, to, ease((L.u - k) / (1 - k)), 0);
+        } else m = lerpMatrix(from, to, L.u, L.arc);
       } else m = fullMatrix(g, stations[g] || { offset: [0, 0, 0], rot: ORIENT0 }, sh);
       return (gmats[g] = m);
     };
@@ -379,7 +404,8 @@ async function init(root) {
     updateTools(toolPose, t);
     updateGuide(motion, gm, placed);
     // caption and action highlight
-    const it = active || tl.items[0];
+    const last = tl.items[tl.items.length - 1];
+    const it = active || (last && t > last.t1 ? last : tl.items[0]);
     if (it) { caption.textContent = it.a.cap; caption.hidden = false; }
     markAction(activeIdx);
     // camera
@@ -395,7 +421,7 @@ async function init(root) {
       if (insertU != null) {
         const glow = Math.sin(Math.PI * clamp(insertU * 1.4, 0, 1));
         m.material.emissive.setRGB(0.9 * glow, 0.32 * glow, 0.05 * glow);
-      } else m.material.emissive.setRGB(h ? 0.05 : 0, h ? 0.025 : 0, 0);
+      } else m.material.emissive.setRGB(0, 0, 0);
     });
   }
 
@@ -592,6 +618,7 @@ async function init(root) {
   function resize() {
     const w = stage.clientWidth, h = stage.clientHeight;
     renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+    if (composer) { composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(w, h); }
   }
   new ResizeObserver(resize).observe(stage); resize();
   let last = performance.now();
@@ -599,7 +626,7 @@ async function init(root) {
   new IntersectionObserver(([e]) => { visibleOnScreen = e.isIntersecting; }).observe(stage);
   function frame(now) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
-    if (cur && visibleOnScreen) {
+    if (cur && visibleOnScreen && !frozen) {
       if (cur.playing) {
         cur.t += dt * parseFloat(speedSel?.value || '1');
         if (cur.t >= cur.tl.total) { cur.t = cur.tl.total; cur.playing = false; updatePlayButton(); }
@@ -607,13 +634,15 @@ async function init(root) {
       }
       applyCamera(dt);
       controls.update();
-      renderer.render(scene, camera);
+      draw();
     }
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
 
   // ---------------------------------------------------------------- stills (used to render the print images)
+  // the print renders below set the camera themselves; the live loop must not move it in between
+  let frozen = false;
   window.primusBuild = {
     steps: steps.map(s => s.id),
     async show(id, frac = 1, view = null) {
@@ -623,7 +652,7 @@ async function init(root) {
       cur.t = t; autoCam = true; evaluate(t, true);
       if (view) { camGoal.pos.copy(camGoal.target).addScaledVector(V(view).normalize(), camGoal.pos.distanceTo(camGoal.target)); }
       camPos.copy(camGoal.pos); camTarget.copy(camGoal.target);
-      applyCamera(1); controls.update(); renderer.render(scene, camera);
+      applyCamera(1); controls.update(); draw();
       return true;
     },
     async explode(id) {
@@ -642,7 +671,7 @@ async function init(root) {
         const p = cur.asset.parts[e.id]; if (!p) continue;
         const g = sEnd.placed[e.id];
         const sh = pl.shift[g ?? ''] || pl.shift[''];
-        const M = new THREE.Matrix4().makeTranslation(sh.x, sh.y, sh.z).multiply(W).multiply(groupMatrix(sEnd.stations[g], pl.centers[g] || new THREE.Vector3()));
+        const M = new THREE.Matrix4().makeTranslation(sh.x, sh.y, sh.z).multiply(W).multiply(groupMatrix(sEnd.stations[g], groupCenter(cur.asset, sEnd.placed, g, st.scope)));
         partOffset(it.a.type, e, it.a, 0.32, off);
         // a part that came in from above before the piece was turned over would now explode into the bench:
         // send it the other way
@@ -663,10 +692,295 @@ async function init(root) {
         camera.position.copy(camPos).applyMatrix4(world.matrixWorld); controls.target.copy(camTarget).applyMatrix4(world.matrixWorld);
         camera.lookAt(controls.target); applyCamera(0);
       }
-      renderer.render(scene, camera);
+      draw();
       return { min: box.min.toArray(), max: box.max.toArray() };
     },
+    // black-and-white line drawing of actions [k0, k1) of a step, for the printable manual
+    async lineArt(id, k0, k1, w = 2400, h = 1700) {
+      frozen = true;
+      const st = byId[id];
+      await loadStep(st, { autoplay: false });
+      const items = cur.tl.items;
+      const tK = items[k1 - 1].t1 + 0.05;
+      cur.t = tK; evaluate(tK, true);
+      const S = cur.boundaries[k1].state, pl = cur.boundaries[k1].place;
+      const W = new THREE.Matrix4().makeRotationFromQuaternion(Q(S.orient));
+      const matOf = (g) => {
+        const sh = pl.shift[g ?? ''] || pl.shift[''];
+        return new THREE.Matrix4().makeTranslation(sh.x, sh.y, sh.z).multiply(W).multiply(groupMatrix(S.stations[g], groupCenter(cur.asset, S.placed, g, st.scope)));
+      };
+      const involved = new Set(); const fresh = new Map(); let turned = false;
+      for (let k = k0; k < k1; k++) {
+        const a = st.actions[k];
+        if (a.type === 'orient' || a.type === 'move') { turned = true; involved.add(a.type === 'move' ? a.group : null); continue; }
+        if (a.type === 'join') { involved.add(a.into || null); continue; }
+        involved.add(a.at || null);
+        for (const e of a.parts || []) fresh.set(e.id, { e, a });
+      }
+      const joins = st.actions.slice(k0, k1).filter(a => a.type === 'join');
+      const joinOf = {};
+      for (const a of joins) {
+        const before = cur.boundaries[st.actions.indexOf(a)].state;
+        for (const [pid, g] of Object.entries(before.placed)) if (g === a.group) joinOf[pid] = a;
+      }
+      const vis = new Set(Object.entries(S.placed).filter(([pid, g]) => involved.has(g ?? null)).map(([pid]) => pid));
+      const arrows = []; const box = new THREE.Box3(), ctx = new THREE.Box3();
+      const center = (p, M) => p.center.clone().applyMatrix4(M);
+      for (const p of Object.values(cur.asset.parts)) {
+        p.obj.visible = vis.has(p.id);
+        if (!p.obj.visible) continue;
+        const g = S.placed[p.id];
+        const M = matOf(g);
+        let X = M;
+        const f = fresh.get(p.id), j = joinOf[p.id];
+        if (f) {
+          const d = (f.e.d ? V(f.e.d) : (f.a.d ? V(f.a.d) : new THREE.Vector3(0, 0, 1))).normalize();
+          let dist = f.a.dist ?? 0;
+          if (f.a.type === 'screw') dist = dist || Math.max(0.014, (f.e.L || 0.01) * 1.5);
+          else if (f.a.type === 'insert') dist = dist || 0.02;
+          else if (f.a.type === 'nut') dist = dist || 0.022;
+          else dist = dist || 0.05;
+          dist *= f.a.type === 'place' ? 0.8 : 1.0;
+          X = M.clone().multiply(new THREE.Matrix4().makeTranslation(d.x * dist, d.y * dist, d.z * dist));
+          const kind = f.a.type === 'place' ? 'arrow' : 'dash';
+          if (kind === 'arrow' || fresh.size <= 24) arrows.push({ kind, from: center(p, X), to: center(p, M), size: p.box.getSize(new THREE.Vector3()).length() });
+        } else if (j && j.d) {
+          const dist = (j.dist || 0.07) * 0.9;
+          const dir = V(j.d).transformDirection(matOf(j.into || null));
+          X = new THREE.Matrix4().makeTranslation(dir.x * dist, dir.y * dist, dir.z * dist).multiply(M);
+        }
+        p.obj.matrix.copy(X); p.obj.userData.newInPanel = !!(f || j);
+        const b = p.box.clone().applyMatrix4(X);
+        if (f || j) box.union(b); else ctx.union(b);
+      }
+      // one arrow per joined sub-assembly
+      for (const a of joins) {
+        if (!a.d) continue;
+        const ids = Object.keys(joinOf).filter(pid => joinOf[pid] === a && vis.has(pid));
+        const bb = new THREE.Box3(); for (const pid of ids) bb.union(cur.asset.parts[pid].box.clone().applyMatrix4(cur.asset.parts[pid].obj.matrix));
+        if (bb.isEmpty()) continue;
+        const c = bb.getCenter(new THREE.Vector3());
+        const dir = V(a.d).transformDirection(matOf(a.into || null));
+        const dist = (a.dist || 0.07) * 0.9;
+        arrows.push({ kind: 'arrow', from: c.clone(), to: c.clone().addScaledVector(dir, -dist), size: bb.getSize(new THREE.Vector3()).length() });
+      }
+      work.updateMatrixWorld(true);
+      // frame: the new parts, plus the workpiece when it is not much larger
+      // frame the whole sub-assembly when it is bench-sized, otherwise the region around the new parts
+      const frameBox = box.isEmpty() ? ctx.clone() : box.clone();
+      if (!ctx.isEmpty() && !box.isEmpty()) {
+        const u = box.clone().union(ctx);
+        const bd = box.getSize(new THREE.Vector3()).length();
+        if (u.getSize(new THREE.Vector3()).length() <= 0.45) frameBox.copy(u);
+        else frameBox.expandByScalar(Math.max(bd * 0.35, (0.14 - bd) / 2, 0));
+      }
+      if (frameBox.getSize(new THREE.Vector3()).length() < 0.05) frameBox.expandByScalar(0.02);
+      return renderLine(frameBox, arrows, turned, w, h, cameraDir(null));
+    },
+    // a single part on its own, for the parts lists of the manual
+    async partIcon(id, w = 600, h = 600) {
+      frozen = true;
+      const asset = Object.values(assets).find(a => a.parts[id]) || await loadAsset(id.match(/^OpenQDD_Actuator_reduced|^lower_new_1_OpenQDD|Fixadores_atuador_da_roda/) ? 'actuator' : 'robot');
+      for (const a of Object.values(assets)) a.group.visible = a === asset;
+      for (const p of Object.values(asset.parts)) p.obj.visible = p.id === id;
+      const p = asset.parts[id]; p.obj.matrix.identity(); p.obj.userData.newInPanel = false; work.updateMatrixWorld(true);
+      const b = p.box.clone();
+      // look along the part's thinnest axis a little, so plates read as plates and screws as screws
+      return renderLine(b, [], false, w, h, new THREE.Vector3(0.55, -0.85, 0.6).normalize(), 0.92, 1.0);
+    },
+    // a clean render of the main assembly at the end of a step: plain floor with a soft shadow, no bench
+    async beauty(id, w = 1280, h = 800, dir = [0.78, -0.92, 0.42], margin = 1.0) {
+      frozen = true;
+      const st = byId[id];
+      await loadStep(st, { autoplay: false });
+      cur.t = cur.tl.total; evaluate(cur.t, true);
+      const S = cur.boundaries[st.actions.length].state;
+      const box = new THREE.Box3();
+      for (const p of Object.values(cur.asset.parts)) {
+        p.obj.visible = p.id in S.placed && S.placed[p.id] == null;
+        if (p.obj.visible) box.union(p.box.clone().applyMatrix4(p.obj.matrix));
+      }
+      work.updateMatrixWorld(true);
+      scene.updateMatrixWorld(true);
+      bench.visible = false; tools.visible = false; guideLine.visible = false; caption.hidden = true;
+      const floor = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), new THREE.ShadowMaterial({ opacity: 0.22 }));
+      floor.receiveShadow = true; floor.position.z = box.min.z; world.add(floor);
+      const bg = scene.background; scene.background = new THREE.Color(0xf1f0ec);
+      const size = box.getSize(new THREE.Vector3()).length() * margin;
+      const target = box.getCenter(new THREE.Vector3());
+      const d = V(dir).normalize();
+      const dist = size / 2 / Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) / Math.min(1, w / h) * 0.95;
+      renderer.setSize(w, h, false); camera.aspect = w / h; camera.near = 0.01; camera.far = 30; camera.updateProjectionMatrix();
+      if (composer) { composer.setPixelRatio(1); composer.setSize(w, h); }
+      camera.position.copy(target.clone().addScaledVector(d, dist)).applyMatrix4(world.matrixWorld);
+      camera.lookAt(target.clone().applyMatrix4(world.matrixWorld));
+      const sc = key.shadow.camera; const r = size * 0.9;
+      key.position.copy(target.clone().add(new THREE.Vector3(0.6, -0.4, 1.4).multiplyScalar(size)).applyMatrix4(world.matrixWorld));
+      key.target.position.copy(target.clone().applyMatrix4(world.matrixWorld)); key.target.updateMatrixWorld();
+      sc.left = -r; sc.right = r; sc.top = r; sc.bottom = -r; sc.near = 0.01; sc.far = size * 5; sc.updateProjectionMatrix();
+      if (renderer.compileAsync) await renderer.compileAsync(scene, camera);
+      draw(); draw();
+      const url = renderer.domElement.toDataURL('image/png');
+      world.remove(floor); scene.background = bg; bench.visible = true;
+      return url;
+    },
+    // the finished main assembly at the end of a step, without the bench
+    async overview(id, w = 2400, h = 1700) {
+      frozen = true;
+      const st = byId[id];
+      await loadStep(st, { autoplay: false });
+      cur.t = cur.tl.total; evaluate(cur.t, true);
+      const S = cur.boundaries[st.actions.length].state;
+      const box = new THREE.Box3();
+      for (const p of Object.values(cur.asset.parts)) {
+        p.obj.visible = p.id in S.placed && S.placed[p.id] == null; p.obj.userData.newInPanel = false;
+        if (p.obj.visible) box.union(p.box.clone().applyMatrix4(p.obj.matrix));
+      }
+      work.updateMatrixWorld(true);
+      return renderLine(box, [], false, w, h, new THREE.Vector3(0.75, -0.95, 0.5).normalize(), 1.05);
+    },
   };
+  let LA = null;
+  async function renderLine(frameBox, arrows, turned, w, h, dir, margin = 1.1, lineW = 1.6) {
+    scene.updateMatrixWorld(true);
+    bench.visible = false; tools.visible = false; guideLine.visible = false; caption.hidden = true;
+    if (!LA || LA.w !== w || LA.h !== h) {
+      const rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType });
+      rt.depthTexture = new THREE.DepthTexture(w, h); rt.depthTexture.type = THREE.FloatType;
+      const mat = new THREE.ShaderMaterial({
+        uniforms: { tN: { value: rt.texture }, tD: { value: rt.depthTexture }, texel: { value: new THREE.Vector2(1 / w, 1 / h) }, near: { value: 0.01 }, far: { value: 10 }, lw: { value: 1.6 } },
+        vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+        fragmentShader: `uniform sampler2D tN; uniform sampler2D tD; uniform vec2 texel; uniform float near; uniform float far; uniform float lw; varying vec2 vUv;
+          float lin(float d){ float z = d * 2.0 - 1.0; return 2.0 * near * far / (far + near - z * (far - near)); }
+          float edgeAt(vec4 c, float dc, vec2 o){
+            vec4 s = texture2D(tN, vUv + o); float ds = lin(texture2D(tD, vUv + o).x);
+            bool bc = abs(c.a) < 0.5; bool bs = abs(s.a) < 0.5;
+            if (bc && bs) return 0.0;
+            if (bc != bs) return 1.0;
+            if (abs(abs(c.a) - abs(s.a)) > 0.5) return 1.0;
+            if (abs(dc - ds) > 0.0015 + 0.012 * dc) return 1.0;
+            vec3 n1 = c.rgb * 2.0 - 1.0; vec3 n2 = s.rgb * 2.0 - 1.0;
+            return dot(n1, n2) < 0.80 ? 0.9 : 0.0;
+          }
+          void main(){
+            vec4 c = texture2D(tN, vUv); float dc = lin(texture2D(tD, vUv).x);
+            vec2 t = texel * lw; float e = 0.0;
+            e = max(e, edgeAt(c, dc, vec2( t.x, 0.0))); e = max(e, edgeAt(c, dc, vec2(-t.x, 0.0)));
+            e = max(e, edgeAt(c, dc, vec2(0.0,  t.y))); e = max(e, edgeAt(c, dc, vec2(0.0, -t.y)));
+            e = max(e, edgeAt(c, dc, vec2( t.x,  t.y)) * 0.8); e = max(e, edgeAt(c, dc, vec2(-t.x, -t.y)) * 0.8);
+            e = max(e, edgeAt(c, dc, vec2( t.x, -t.y)) * 0.8); e = max(e, edgeAt(c, dc, vec2(-t.x,  t.y)) * 0.8);
+            float fill = abs(c.a) < 0.5 ? 1.0 : (c.a < 0.0 ? 0.88 : 1.0);
+            gl_FragColor = vec4(vec3(fill * (1.0 - e)), 1.0);
+          }`,
+        toneMapped: false, depthTest: false, depthWrite: false,
+      });
+      const qs = new THREE.Scene(); qs.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat));
+      LA = { w, h, rt, mat, qs, qc: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), mats: new Map() };
+    }
+    // swap every visible mesh to a normal + part-id material; new parts get a negative id (light grey fill)
+    const swapped = [];
+    let n = 1;
+    for (const a of Object.values(assets)) for (const p of Object.values(a.parts)) {
+      if (!p.obj.visible || !a.group.visible) continue;
+      const pid = n++;
+      const isNew = p.obj.userData.newInPanel;
+      p.obj.traverse(m => {
+        if (!m.isMesh) return;
+        swapped.push([m, m.material]);
+        m.material = new THREE.ShaderMaterial({
+          uniforms: { pid: { value: isNew ? -pid : pid } },
+          vertexShader: 'varying vec3 vN; void main(){ vN = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+          fragmentShader: 'uniform float pid; varying vec3 vN; void main(){ vec3 nn = normalize(vN); if (!gl_FrontFacing) nn = -nn; gl_FragColor = vec4(nn * 0.5 + 0.5, pid); }',
+          side: THREE.DoubleSide,
+        });
+      });
+    }
+    const bg = scene.background, env = scene.environment;
+    scene.background = null; scene.environment = null;
+    // shaders compile in parallel: wait for them, or the first drawing comes out empty. Nothing may touch the
+    // camera or the canvas size after this await, so both are set afterwards.
+    if (renderer.compileAsync) { await renderer.compileAsync(scene, camera); await renderer.compileAsync(LA.qs, LA.qc); }
+    scene.updateMatrixWorld(true);
+    // camera framing the box from direction dir: fit the box corners on screen, not its bounding sphere
+    const size = Math.max(frameBox.getSize(new THREE.Vector3()).length(), 0.03);
+    const target = frameBox.getCenter(new THREE.Vector3());
+    const aspect = w / h;
+    const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2), tanH = tanV * aspect;
+    const fwd = dir.clone().negate().normalize();
+    const upW = new THREE.Vector3(0, 0, 1);
+    const right = new THREE.Vector3().crossVectors(fwd, upW).normalize();
+    const up = new THREE.Vector3().crossVectors(right, fwd).normalize();
+    let dist = 0;
+    for (let i = 0; i < 8; i++) {
+      const c = new THREE.Vector3(i & 1 ? frameBox.max.x : frameBox.min.x, i & 2 ? frameBox.max.y : frameBox.min.y, i & 4 ? frameBox.max.z : frameBox.min.z).sub(target);
+      const x = Math.abs(c.dot(right)) * margin, y = Math.abs(c.dot(up)) * margin, z = c.dot(fwd);
+      dist = Math.max(dist, x / tanH - z, y / tanV - z);
+    }
+    dist = Math.max(dist, size * 0.6);
+    // refine on the parts themselves: their boxes (cut to the frame) projected on screen, centred and scaled to fit
+    const pts = [];
+    for (const a of Object.values(assets)) for (const p of Object.values(a.parts)) {
+      if (!p.obj.visible || !a.group.visible) continue;
+      const ib = p.box.clone().applyMatrix4(p.obj.matrix).intersect(frameBox);
+      if (ib.isEmpty()) continue;
+      for (let i = 0; i < 8; i++) pts.push(new THREE.Vector3(i & 1 ? ib.max.x : ib.min.x, i & 2 ? ib.max.y : ib.min.y, i & 4 ? ib.max.z : ib.min.z));
+    }
+    const place = () => {
+      camera.position.copy(target.clone().addScaledVector(dir, dist)).applyMatrix4(world.matrixWorld); camera.aspect = aspect;
+      camera.near = Math.max(0.002, dist - size * 1.5); camera.far = dist + size * 1.5; camera.updateProjectionMatrix();
+      camera.lookAt(target.clone().applyMatrix4(world.matrixWorld)); camera.updateMatrixWorld(true);
+    };
+    place();
+    for (let it = 0; it < 4 && pts.length; it++) {
+      let mnx = 9, mxx = -9, mny = 9, mxy = -9;
+      for (const q of pts) { const c = q.clone().applyMatrix4(world.matrixWorld).project(camera); mnx = Math.min(mnx, c.x); mxx = Math.max(mxx, c.x); mny = Math.min(mny, c.y); mxy = Math.max(mxy, c.y); }
+      const cx = (mnx + mxx) / 2, cy = (mny + mxy) / 2, ext = Math.max((mxx - mnx) / 2, (mxy - mny) / 2);
+      target.addScaledVector(right, cx * tanH * dist).addScaledVector(up, cy * tanV * dist);
+      dist *= Math.max(0.2, ext * margin);
+      place();
+    }
+    LA.mat.uniforms.near.value = camera.near; LA.mat.uniforms.far.value = camera.far; LA.mat.uniforms.lw.value = lineW;
+    renderer.setSize(w, h, false);
+    for (let pass = 0; pass < 1; pass++) {
+      renderer.setRenderTarget(LA.rt); renderer.setClearColor(0x000000, 0); renderer.clear();
+      renderer.render(scene, camera);
+      renderer.setRenderTarget(null); renderer.setClearColor(0xffffff, 1);
+      renderer.render(LA.qs, LA.qc);
+    }
+    for (const [m, mat] of swapped) { m.material.dispose(); m.material = mat; }
+    scene.background = bg; scene.environment = env;
+    // arrows and the turn-over sign on a 2D canvas over the drawing
+    const c2 = document.createElement('canvas'); c2.width = w; c2.height = h;
+    const x = c2.getContext('2d'); x.drawImage(renderer.domElement, 0, 0, w, h);
+    const proj = (v) => { const p = v.clone().applyMatrix4(world.matrixWorld).project(camera); return [(p.x + 1) / 2 * w, (1 - p.y) / 2 * h]; };
+    x.strokeStyle = '#000'; x.fillStyle = '#000'; x.lineCap = 'round';
+    const lw = Math.max(3, w / 600);
+    for (const ar of arrows) {
+      let [x0, y0] = proj(ar.from), [x1, y1] = proj(ar.to);
+      const L = Math.hypot(x1 - x0, y1 - y0); if (L < 12) continue;
+      const ux = (x1 - x0) / L, uy = (y1 - y0) / L;
+      if (ar.kind === 'dash') {
+        x.setLineDash([lw * 3, lw * 2.4]); x.lineWidth = lw * 0.7;
+        x.beginPath(); x.moveTo(x0, y0); x.lineTo(x1, y1); x.stroke(); x.setLineDash([]);
+        continue;
+      }
+      // arrow in the gap between the part and its place, beside the line of travel
+      const a0 = 0.18, a1 = 0.72;
+      const sx = x0 + ux * L * a0, sy = y0 + uy * L * a0, ex = x0 + ux * L * a1, ey = y0 + uy * L * a1;
+      x.lineWidth = lw * 1.2; x.beginPath(); x.moveTo(sx, sy); x.lineTo(ex, ey); x.stroke();
+      const hl = lw * 7, hw = lw * 4.2;
+      x.beginPath(); x.moveTo(ex + ux * hl * 0.6, ey + uy * hl * 0.6);
+      x.lineTo(ex - ux * hl * 0.4 - uy * hw, ey - uy * hl * 0.4 + ux * hw);
+      x.lineTo(ex - ux * hl * 0.4 + uy * hw, ey - uy * hl * 0.4 - ux * hw); x.closePath(); x.fill();
+    }
+    if (turned) {
+      const r = h * 0.055, cx = w * 0.06 + r, cy = h * 0.07 + r;
+      x.lineWidth = lw * 1.3; x.beginPath(); x.arc(cx, cy, r, Math.PI * 0.15, Math.PI * 1.65); x.stroke();
+      const ang = Math.PI * 1.65, hx = cx + r * Math.cos(ang), hy = cy + r * Math.sin(ang);
+      x.beginPath(); x.moveTo(hx + lw * 5, hy - lw * 1); x.lineTo(hx - lw * 2, hy - lw * 5); x.lineTo(hx - lw * 1.5, hy + lw * 4); x.closePath(); x.fill();
+    }
+    return c2.toDataURL('image/png');
+  }
   // start with the first step (or the one in the URL hash)
   const startId = (location.hash.match(/^#step-(.+)$/) || [])[1];
   // it starts playing once the player is on screen; with reduced motion it shows the finished step instead
