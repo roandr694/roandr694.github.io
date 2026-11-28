@@ -9,11 +9,11 @@ PRIMUS stands for Parallel-linkage Robot with Integrated Mobility and Underactua
 The model below is the CAD assembly as the simulator sees it, link by link. The leg slider drives the real five-bar geometry, so the knees and wheels move the way they do on the robot.
 
 <figure class="project-figure primus-viewer" id="primus-3d" data-models="/files/primus/model/">
-  <div class="pv-stage"><img src="/images/primus/model-render.jpg" width="1280" height="800" alt="PRIMUS rendered in Blender from the CAD: a dark grey body on two aluminium five-bar legs, each ending in a black wheel." loading="lazy"></div>
+  <div class="pv-stage"><img src="/images/primus/model-render.jpg" width="1280" height="800" alt="PRIMUS rendered from the CAD in its real finish: a black printed body on two five-bar legs with aluminium plates, each ending in a black wheel." loading="lazy"></div>
   <figcaption>Every component of the Fusion 360 assembly, with its CAD appearance, posed link by link with the same kinematics as the simulator. Hidden internals are simplified to keep the download near 7.5 MB. The leg length runs over the operating range, 0.18–0.52 m from hip to axle.</figcaption>
 </figure>
 <script type="importmap">{"imports":{"three":"/assets/vendor/three/three.module.min.js","three/addons/":"/assets/vendor/three/addons/"}}</script>
-<script type="module" src="/assets/primus-viewer.js?v=hq1"></script>
+<script type="module" src="/assets/primus-viewer.js?v=hq2"></script>
 
 ## The robot at a glance
 
@@ -113,7 +113,7 @@ The robot starts parked on its landing gear and stands up by itself.
 
 ## Building one
 
-The [build guide](/portfolio/primus-assembly/) takes PRIMUS from loose parts to a standing robot in thirty-four steps, starting with the inside of the actuators. Each step plays as a 3D animation generated from the Fusion 360 assembly, in an order the parts allow, and the page ends with the full bill of materials. It is also available [as a PDF](/files/primus/primus-assembly-guide.pdf). The CAD-derived meshes, the simulator and the controller are in the [PRIMUS repository](https://github.com/roandr694/PRIMUS).
+The [build guide](/portfolio/primus-assembly/) takes PRIMUS from loose parts to a standing robot in thirty-seven steps, starting with the inside of the actuators. Each step plays as a 3D animation generated from the Fusion 360 assembly, in an order checked against the geometry so that every part has a free path to its place, and the page ends with the full bill of materials. The same steps are also drawn as a [printable black-and-white manual](/files/primus/primus-build-manual.pdf). The CAD-derived meshes, the simulator and the controller are in the [PRIMUS repository](https://github.com/roandr694/PRIMUS).
 
 ## Status
 

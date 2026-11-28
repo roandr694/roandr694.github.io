@@ -128,7 +128,6 @@ async function run(figure, base, stage, poster, reducedMotion) {
       if (!o.isMesh) return;
       o.castShadow = true; o.receiveShadow = true;
       o.material = o.material.clone();
-      o.material.color.convertSRGBToLinear();
       o.userData.body = name;
       pickables.push(o); bodies[name].meshes.push(o);
     });
