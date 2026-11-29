@@ -10,7 +10,7 @@
     "media": {
       "image": "/images/primus/model-render.jpg",
       "thumbnail": "/images/primus/model-card.jpg",
-      "alt": "PRIMUS rendered in Blender from the CAD: a dark grey body on two aluminium five-bar legs ending in black wheels.",
+      "alt": "PRIMUS rendered from the CAD in its real finish: a black printed body on two five-bar legs with aluminium plates, ending in black wheels.",
       "thumbnailAlt": "The PRIMUS robot rendered from its CAD model",
       "detail": false
     },
@@ -28,10 +28,10 @@
     "category": "Robotics · Build guide",
     "title": "Building PRIMUS",
     "summary": "An animated, step-by-step build of the PRIMUS wheel-legged biped generated from its Fusion 360 assembly: the actuators part by part, the hip modules, body, legs and covers, with the bill of materials.",
-    "lead": "Thirty-four steps from loose parts to a standing robot, starting inside the actuators. Each step plays as a 3D animation built from the CAD: parts come in from where you would bring them, screws turn in under a hex key and inserts go in under the iron.",
-    "media": { "image": "/images/primus/assembly/17-complete.jpg", "alt": "PRIMUS fully assembled, rendered in Blender from the CAD: dark grey printed body, aluminium legs and green actuator housings on two black wheels.", "detail": false },
+    "lead": "Thirty-seven steps from loose parts to a standing robot, starting inside the actuators. Each step plays as a 3D animation built from the CAD, in an order checked against the parts themselves: every part slides in along a free path, screws turn in under a hex key and inserts go in under the iron. A printable black-and-white manual has the same steps as line drawings.",
+    "media": { "image": "/images/primus/build/complete.jpg", "alt": "PRIMUS fully assembled, rendered from the CAD in its real finish: black printed body and actuators, aluminium frame and leg plates, two black wheels.", "detail": false },
     "links": [
-      { "label": "Download as PDF", "url": "/files/primus/primus-assembly-guide.pdf" }
+      { "label": "Printable manual (PDF)", "url": "/files/primus/primus-build-manual.pdf" }
     ]
   },
   {
