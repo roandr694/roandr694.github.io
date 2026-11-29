@@ -49,7 +49,7 @@ async function init(root) {
 
   // ---------------------------------------------------------------- renderer, scene, bench
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: stillMode, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, stillMode ? 2 : 1.75));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, stillMode ? 2 : 1.5));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.0;
@@ -76,6 +76,10 @@ async function init(root) {
     composer.addPass(new OutputPass());
   }
   const draw = () => composer ? composer.render() : renderer.render(scene, camera);
+  // the live view only draws when something changed; ambient occlusion only on the frame it settles on
+  let dirty = 2;
+  const wake = (n = 2) => { dirty = Math.max(dirty, n); };
+  const drawFast = () => renderer.render(scene, camera);
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true; controls.dampingFactor = 0.08; controls.screenSpacePanning = true;
   let autoCam = true;
@@ -278,6 +282,7 @@ async function init(root) {
 
   const off = { t: new THREE.Vector3(), spin: 0, d: new THREE.Vector3() };
   function evaluate(t, snapCam = false) {
+    wake();
     if (!cur) return;
     const { st, asset, tl, boundaries } = cur;
     const s0 = startStates[st.id];
@@ -519,9 +524,11 @@ async function init(root) {
     return (a.parts || []).map(e => e.id);
   }
   function applyCamera(dt) {
-    if (!camGoal) return;
+    if (!camGoal) return false;
+    let moving = false;
     if (autoCam) {
       const k = 1 - Math.exp(-dt * 2.6);
+      moving = camPos.distanceToSquared(camGoal.pos) + camTarget.distanceToSquared(camGoal.target) > 1e-9;
       camPos.lerp(camGoal.pos, k); camTarget.lerp(camGoal.target, k);
       // bench Z-up -> three.js Y-up
       camera.position.copy(camPos).applyMatrix4(world.matrixWorld);
@@ -532,6 +539,7 @@ async function init(root) {
     key.position.set(tgt.x + 0.6, tgt.y + 1.4, tgt.z + 0.5); key.target.position.copy(tgt);
     const sc = key.shadow.camera; const r = Math.max(0.25, camera.position.distanceTo(tgt) * 0.8);
     sc.left = -r; sc.right = r; sc.top = r; sc.bottom = -r; sc.near = 0.05; sc.far = 4; sc.updateProjectionMatrix();
+    return moving;
   }
 
   // ---------------------------------------------------------------- UI glue
@@ -619,11 +627,15 @@ async function init(root) {
     const w = stage.clientWidth, h = stage.clientHeight;
     renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
     if (composer) { composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(w, h); }
+    if (typeof wake === "function") wake();
   }
   new ResizeObserver(resize).observe(stage); resize();
   let last = performance.now();
   let visibleOnScreen = true;
-  new IntersectionObserver(([e]) => { visibleOnScreen = e.isIntersecting; }).observe(stage);
+  new IntersectionObserver(([e]) => { visibleOnScreen = e.isIntersecting; if (visibleOnScreen) wake(); }).observe(stage);
+  controls.addEventListener('change', () => wake());
+  root.addEventListener('pointerdown', () => wake(), { passive: true });
+  root.addEventListener('wheel', () => wake(), { passive: true });
   function frame(now) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     if (cur && visibleOnScreen && !frozen) {
@@ -632,9 +644,10 @@ async function init(root) {
         if (cur.t >= cur.tl.total) { cur.t = cur.tl.total; cur.playing = false; updatePlayButton(); }
         evaluate(cur.t);
       }
-      applyCamera(dt);
-      controls.update();
-      draw();
+      if (applyCamera(dt)) wake();
+      if (controls.update()) wake();
+      if (cur.playing || dirty > 1) { drawFast(); dirty = cur.playing ? 2 : dirty - 1; }
+      else if (dirty === 1) { draw(); dirty = 0; }
     }
     requestAnimationFrame(frame);
   }

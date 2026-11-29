@@ -59,7 +59,7 @@ async function run(figure, base, stage, poster, reducedMotion) {
   stage.append(status);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -277,11 +277,21 @@ async function run(figure, base, stage, poster, reducedMotion) {
   function resize() {
     const w = stage.clientWidth, h = stage.clientHeight;
     renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+    dirty = 2;
   }
+  // draw only when something moved, so an idle page leaves the GPU alone
+  let dirty = 2;
+  const wake = () => { dirty = Math.max(dirty, 2); };
+  controls.addEventListener('change', wake);
+  figure.addEventListener('pointerdown', wake, { passive: true });
+  figure.addEventListener('wheel', wake, { passive: true });
+  figure.addEventListener('input', wake);
+  figure.addEventListener('click', wake);
+  figure.addEventListener('pointermove', wake, { passive: true });
   new ResizeObserver(resize).observe(stage); resize();
 
   let visible = true;
-  new IntersectionObserver(entries => { visible = entries[0].isIntersecting; }).observe(stage);
+  new IntersectionObserver(entries => { visible = entries[0].isIntersecting; if (visible) wake(); }).observe(stage);
   const clock = new THREE.Clock();
   renderer.setAnimationLoop(() => {
     const dt = Math.min(clock.getDelta(), 0.05);
@@ -292,12 +302,15 @@ async function run(figure, base, stage, poster, reducedMotion) {
       legInput.value = state.leg.toFixed(3);
       for (const n of ['wheel_xp', 'wheel_xm']) bodies[n].spin -= dt * 2.2;
     }
+    const settling = Math.abs(state.gearTarget - state.gear) > 1e-4 || Math.abs(state.explodeTarget - state.explode) > 1e-4;
+    if (controls.update()) dirty = Math.max(dirty, 1);
+    if (!state.animate && !settling && dirty <= 0) return;
+    dirty--;
     const k = reducedMotion ? 1 : 1 - Math.exp(-dt * 8);
     state.gear += (state.gearTarget - state.gear) * k;
     state.explode += (state.explodeTarget - state.explode) * k;
     legValue.textContent = `${state.leg.toFixed(2)} m`;
     applyPose();
-    controls.update();
     renderer.render(scene, camera);
   });
   figure.dataset.state = 'ready';
