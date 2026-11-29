@@ -59,7 +59,7 @@ The 3D view beside the steps plays each step as an animation built from the CAD 
 </div>
 </div>
 <script type="importmap">{"imports":{"three":"/assets/vendor/three/three.module.min.js","three/addons/":"/assets/vendor/three/addons/"}}</script>
-<script type="module" src="/assets/primus-build.js?v=b2"></script>
+<script type="module" src="/assets/primus-build.js?v=b3"></script>
 
 ## Bill of materials
 
