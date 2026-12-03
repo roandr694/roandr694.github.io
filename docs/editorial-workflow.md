@@ -15,6 +15,8 @@ GitHub is the source for the public site at https://roandr694.github.io/. Rodrig
 
 For an article, add its Markdown file under `content/writing/` and register the matching slug, title, description, date (`YYYY-MM-DD`), tags and `published` status in `content/writing.json`. Inline math uses `$...$` and display math uses `$$` on separate lines. The repository is public, so keep drafts in chat or a private location until they are ready to publish.
 
+The order in `content/writing.json` sets the reading order on the Writing page. The `date` field records the original publication date in the source.
+
 ## Publishing a change
 
 Start from the latest `master`. After editing the sources, run `npm ci`, then `npm test` and `npm run export:pages && npm run check`. Commit the source edits and the generated Pages files. For changes made with Codex, open a pull request and merge after checks pass. GitHub Pages publishes updates from the default branch. Verify the updated page on the live site.

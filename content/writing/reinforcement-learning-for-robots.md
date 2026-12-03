@@ -1,6 +1,6 @@
-I find RL easier to follow when I start with the controller. At each timestep, some sensor measurements come in, a command goes out, and the robot moves. Learning changes how that command is chosen. The rest of the system still has to work: the motors, the estimator, the timing, and whatever limits sit between the policy and the hardware.
+When a walking policy tells a leg to move, what actually comes out of the network? It could be a joint target that a motor controller tracks, or a torque command. I like to start there because the choice changes what the policy needs to learn.
 
-These are my notes on how the pieces fit together. I am using a small reaching example for the math, with a few references to locomotion and manipulation along the way.
+For most of the math here I use a much smaller problem: getting a point mass to a target and bringing it to rest. It’s simple enough to try a hand-written controller first and see what information it needs.
 
 <figure class="video-figure"><iframe src="https://www.youtube-nocookie.com/embed/8sO7VS3q8d0" title="Learning to Walk in Minutes — Robotic Systems Lab, ETH Zurich" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen style="width:100%;aspect-ratio:16/9;border:0;border-radius:4px"></iframe><figcaption>ANYmal locomotion from <a href="https://leggedrobotics.github.io/legged_gym/">Learning to Walk in Minutes</a>, by Rudin, Hoeller, Reist and Hutter, Robotic Systems Lab, ETH Zurich. <a href="https://www.youtube.com/watch?v=8sO7VS3q8d0">Watch the authors’ video on YouTube</a>.</figcaption></figure>
 
@@ -16,7 +16,7 @@ A deterministic policy returns a particular command for a given input. A stochas
 
 For a robot arm, the state might include joint positions $q$, velocities $\dot q$, object pose, and contact conditions. An observation could be joint encoders plus camera images. The action might be torque, velocity, or a desired joint position passed to a lower-level controller. Those choices define very different learning problems.
 
-For me, the action interface and the control timestep need to be clear before the algorithm discussion. Sending joint-position targets to a low-level controller gives the policy a different job from sending raw torques.
+If the policy sends joint positions, a lower-level controller can turn the tracking error into torque. With a torque output, the policy has to choose that input directly. The update rate matters in either case because it sets how long the command is held before the next decision.
 
 ## States, actions, and return
 
@@ -247,7 +247,7 @@ A replay buffer stores transitions such as $(s_t,a_t,r_t,s_{t+1})$ and terminal 
 
 Sample efficiency concerns how much environment experience is needed to reach a chosen level of performance. Wall-clock efficiency concerns how long the computation and collection take. Running many simulators in parallel can make collection fast without making each transition more informative.
 
-When looking at a learning curve, I would separate episode return from task success, and check what the horizontal axis counts. Environment steps, optimizer updates, and elapsed seconds measure different resources. A single rising reward curve also leaves out variation across training seeds and evaluation conditions. The hand-designed simulation below is a control illustration, not such a learning curve.
+When I look at a learning curve, I check the horizontal axis first. A run with fewer environment steps can still take longer if each update is expensive. I also want to see whether the task succeeds more often as the return goes up, ideally across several training seeds.
 
 ## A reaching example
 
@@ -258,7 +258,7 @@ v_{t+1}=v_t+u_t\Delta t,\qquad
 x_{t+1}=x_t+v_{t+1}\Delta t.
 $$
 
-An action changes velocity, and velocity changes position. Being close to the target is not enough: arriving with large velocity can mean immediately overshooting it.
+Two runs can be at the same position with very different velocities. If one is already moving quickly toward the target, it needs to brake sooner. A controller that sees only the current position gives both runs the same command.
 
 <details><summary>Play the reaching illustration</summary>
 <img src="/images/writing/rl-notes/reaching.gif" alt="Two simulated point masses approach a target: a position-only feedback controller oscillates, while a controller with velocity damping settles near the target">
@@ -268,7 +268,7 @@ An action changes velocity, and velocity changes position. Being close to the ta
 
 Both controllers use $u_t=\operatorname{clip}(-k_p x_t-k_d v_t,-2,2)$ with target zero. I compare $k_d=0$ and $k_d=2.5$, keeping $k_p=3$, $\Delta t=0.04$ s, $x_0=-1$, and $v_0=0$.
 
-Adding velocity feedback is enough to settle this simple system. I would want that baseline before training a policy: it gives me a way to see what the learning is adding, and whether the extra complexity is useful for the task.
+In the plot, the position-only controller overshoots and keeps oscillating. The one with velocity feedback settles. I'd keep that second controller as a baseline before trying RL on this example. It already solves the basic reaching problem, so I can ask what the learned policy adds when the conditions change.
 
 ## Moving from simulation to hardware
 
@@ -287,11 +287,7 @@ The components of $\xi$ could represent masses, friction coefficients, delays, o
 
 [Tobin et al.](https://arxiv.org/abs/1703.06907) studied visual domain randomization for simulation-to-real transfer. For a control example, [Solving Rubik's Cube with a Robot Hand](https://arxiv.org/abs/1910.07113) describes automatic domain randomization in a real robotic manipulation system. The robot-hand work is useful here because it connects the training distribution to a concrete hardware problem.
 
-## Back at the robot
-
-Before trying a policy on hardware, I would go back through the observation and action definitions, check the timing, and test what happens when the measurements are noisy or delayed. I would also evaluate task completion separately from reward. It is possible to improve the number being optimized without making the behavior I care about more reliable.
-
-What interests me is how much of the eventual behavior comes from the learned policy and how much comes from the rest of the setup: the low-level controller, the reward, the reset distribution, and the simulator. Those choices are easy to leave out of a short explanation of RL, but they are part of the experiment.
+On hardware I'd compare the timing of the observations and the commands first. A policy can learn to brake at the right time in simulation and still overshoot if the velocity estimate arrives late. For a reaching task I’d track how often the robot gets to the target and stays there, alongside the reward it was trained on.
 
 ---
 

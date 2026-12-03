@@ -1,6 +1,6 @@
-I want to understand what a diffusion policy actually computes when it receives an image of a robot's workspace. The phrase “generate actions by removing noise” sounds strange at first. A motor needs a command with units and a deadline. How does an operation on random numbers produce one?
+Give a gripper two ways around an obstacle and both can work. Average the two commands and it can head straight for the obstacle. That's the example I use to make sense of diffusion in robot control. I want the policy to pick a way around and produce a few commands that follow it.
 
-I find it useful to start with demonstrations, then work through the distribution being learned, and only then look at the denoising equations. The [Diffusion Policy paper by Chi and colleagues](https://arxiv.org/abs/2303.04137) applies conditional diffusion to robot action sequences and combines that prediction with repeated observation and replanning. These notes build up a small example of that idea.
+In [Diffusion Policy](https://arxiv.org/abs/2303.04137), Chi and colleagues learn from demonstrations. Given the robot's observations, the policy starts with noise and refines it into a sequence of actions. The robot uses the beginning of that sequence, then looks again and generates a new one.
 
 <figure class="video-figure"><iframe src="https://www.youtube-nocookie.com/embed/WLH3Cr_HL-c" title="Diffusion Policy — demonstration video by the paper authors" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen style="width:100%;aspect-ratio:16/9;border:0;border-radius:4px"></iframe><figcaption>The authors’ Diffusion Policy video. Real robot experiments and benchmark demonstrations belong to the research team; the numerical examples and illustrations below are explanatory toys. More demonstrations are on the <a href="https://diffusion-policy.cs.columbia.edu/">project page</a>.</figcaption></figure>
 
@@ -10,7 +10,7 @@ A demonstration records someone completing a task. For a robot arm, that might m
 
 Imitation learning uses these examples to learn behavior. Behavior cloning is a common version: train a policy to produce commands consistent with the demonstrated commands for the corresponding observations. The original Diffusion Policy formulation fits within this setting. Its basic training signal comes from demonstrated actions.
 
-That connects to my [RL notes](/writing/reinforcement-learning-for-robots/), but the source of supervision differs. In RL, outcomes and rewards guide policy improvement. Here I already have examples of what an operator did. Adding diffusion changes the model of those actions; it does not, by itself, introduce a reward function or trial-and-error learning on hardware.
+The training targets here come from recorded commands. The diffusion model learns to sample sequences like those in the data. The [imitation learning notes](/writing/imitation-learning-from-ground-up/) go into what gets recorded and how to align it with the observations.
 
 Let $o_t$ denote an observation at robot time $t$. I can include recent observations in a context $c_t$, so the model has information about motion as well as appearance. A conditional action distribution is written
 
@@ -22,7 +22,7 @@ The vertical bar means “given.” The parameters $\theta$ are the adjustable n
 
 ## Why an average action can be a poor choice
 
-Suppose the gripper needs to move around an obstacle. The demonstrations contain two reasonable strategies: pass on its left or pass on its right. For a deliberately small example, imagine the lateral command at a particular moment is $-1$ in half the examples and $+1$ in the other half, under the same observed context.
+Take the gripper at the moment it needs to pick a side. With the same observed context, half the demonstrations say go left ($-1$) and half say go right ($+1$).
 
 A deterministic predictor trained with squared error chooses a value $u$ to minimize
 
@@ -30,7 +30,7 @@ $$
 \mathcal L(u)=\tfrac12(u+1)^2+\tfrac12(u-1)^2=u^2+1.
 $$
 
-The minimum is at $u=0$. That is the average of the demonstrated commands. If the obstacle is directly ahead, the average can correspond to driving into it. The arithmetic is specific to this teaching example; an actual demonstration dataset may distinguish the strategies through history or other context.
+The minimum is at $u=0$. So the best squared-error fit sends the gripper straight ahead. A richer observation history could make it clear that the gripper was already committed to one side. Here I’m holding the context fixed so both choices are plausible.
 
 <figure><img src="/images/writing/diffusion-policy/modes.svg" alt="Two-peaked toy distribution of demonstrated lateral commands near minus one and plus one, with their mean at zero between the peaks" loading="lazy"><figcaption>An analytical two-Gaussian toy distribution. The two peaks represent alternatives under a fixed context. The mean falls between them. This plot is not measured robot data.</figcaption></figure>
 
@@ -199,7 +199,7 @@ This resembles the execution pattern of model predictive control. Standard diffu
 
 If the denoiser takes $\ell$ seconds per call and I make $K$ calls, a rough sequential cost is $K\ell$, before accounting for image encoding, transfers, and scheduling. The model's nominal action rate does not tell me whether it meets the control deadline.
 
-For a numerical budget, 20 calls at 3 ms per call already take 60 ms. At 10 Hz, a control interval is 100 ms. The remaining 40 ms has to cover everything else in that interval if I require synchronous updates. These are budget calculations, not benchmark measurements.
+Say each denoiser call takes 3 ms. Twenty calls use 60 ms of a 100 ms control interval at 10 Hz. If the camera, encoder, denoiser, and command all have to fit inside the same interval, there’s 40 ms left for everything else.
 
 [DDIM, by Song, Meng and Ermon](https://arxiv.org/abs/2010.02502), provides a related sampling formulation that can use fewer inference steps. Some configurations make the reverse trajectory deterministic once the initial noise and context are fixed. Changing the sampler is more involved than deleting arbitrary steps from the DDPM equation: the update and timestep schedule must be consistent. The latency–quality tradeoff needs measurement on the actual task and hardware.
 
@@ -213,6 +213,4 @@ I would separate training and evaluation by complete episodes, rather than rando
 
 The action representation deserves the same attention as the network. Absolute positions and relative displacements create different error patterns. Coordinate frames, rotation representations, image–action synchronization, and controller delay determine what the recorded commands mean. An otherwise correct model can learn the wrong temporal relationship from misaligned data.
 
-Finally, a plausible sampled command is not a feasibility certificate. Joint limits, collision handling, and command-rate limits still belong to the execution system. I would evaluate complete task success, failure behavior, and timing across the conditions I care about, keeping those results separate from the training loss.
-
-The part I want to carry forward is the sequence of operations: use demonstrations to learn conditional denoising, sample a whole action chunk from noise, then execute a short portion and observe again. That makes the computational role of diffusion concrete enough to compare with a direct policy, an RL policy, or an action head inside a VLA.
+I'd check the end of the pipeline on the robot. A sampled path around the obstacle could look fine in the camera view and still put a joint out of range. And if the object slips, the age of the frame can determine whether that path is still useful by the time the command arrives. Those are things I'd want to see in rollout results alongside task success.

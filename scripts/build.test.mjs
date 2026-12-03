@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { resolve, join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 
-test('writing publishes approved entries, renders math, and omits drafts and source files', async () => {
+test('writing lists published entries in source order without dates, renders math, and omits drafts', async () => {
   const fixture = await mkdtemp(join(tmpdir(), 'rodrigo-writing-'));
   try {
     for (const directory of ['scripts', 'content', 'assets', 'images', 'files']) await cp(directory, join(fixture, directory), { recursive: true });
@@ -14,16 +14,19 @@ test('writing publishes approved entries, renders math, and omits drafts and sou
     await mkdir(join(fixture, 'content/writing'), { recursive: true });
     await writeFile(join(fixture, 'content/writing.json'), JSON.stringify([
       { slug: 'public-note', title: 'A public note', description: 'Test mathematical writing.', date: '2026-10-23', tags: ['Mathematics'], status: 'published' },
-      { slug: 'private-draft', title: 'PRIVATE_DRAFT_MARKER', status: 'draft' }
+      { slug: 'private-draft', title: 'PRIVATE_DRAFT_MARKER', status: 'draft' },
+      { slug: 'another-note', title: 'Another note', description: 'A more recent note.', date: '2026-10-24', status: 'published' }
     ]));
     await writeFile(join(fixture, 'content/writing/public-note.md'), 'An inline equation $x^2$ and a displayed equation:\n\n$$\nx^2 + y^2 = z^2\n$$\n\n```python\nprint("$not_math$")\n```\n');
     await writeFile(join(fixture, 'content/writing/private-draft.md'), 'PRIVATE_DRAFT_MARKER');
+    await writeFile(join(fixture, 'content/writing/another-note.md'), 'A second public article.');
     execFileSync(process.execPath, ['scripts/build.mjs'], { cwd: fixture, stdio: 'pipe' });
     execFileSync(process.execPath, ['scripts/check.mjs'], { cwd: fixture, stdio: 'pipe' });
     const list = await readFile(join(fixture, 'dist/writing/index.html'), 'utf8');
     const article = await readFile(join(fixture, 'dist/writing/public-note/index.html'), 'utf8');
     const sitemap = await readFile(join(fixture, 'dist/sitemap.xml'), 'utf8');
-    assert.match(list, /A public note/);
+    assert.match(list, /A public note[\s\S]*Another note/);
+    for (const output of [list, article]) assert.doesNotMatch(output, /<time\b|2026-10-2[34]/);
     assert.match(article, /class="katex"/);
     assert.match(article, /class="katex-display"/);
     assert.match(article, /\$not_math\$/);

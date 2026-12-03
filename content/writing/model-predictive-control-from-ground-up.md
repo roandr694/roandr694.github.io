@@ -1,6 +1,6 @@
-I find Model Predictive Control easier to understand as a repeated calculation. Start from an estimate of where the robot is now. Predict how it would move under several future commands. Choose a sequence that makes progress while respecting the model and limits. Execute the first command, measure again, and solve a new problem.
+Say I want a robot to move two meters and stop. I can work out a sequence of commands that should get it there. Now give it a small push partway through. Should it keep following the old commands? I'd check its position and speed and work out what to do from there.
 
-The interesting part is how that repeated calculation becomes feedback. The controller has a plan, but its next decision starts from the state the robot actually reached. I want to build up the optimization problem carefully, then use a small simulation to see what changes when a disturbance makes the original prediction wrong.
+Model predictive control (MPC) does that at each update. It predicts several steps ahead, picks a sequence that respects the limits in the model, and sends the first command. After the next measurement it solves the problem again. In the simulation below, I run the same move with and without that second look.
 
 ## A model that predicts motion
 
@@ -36,7 +36,7 @@ The matrices are just a way to collect the coefficients of the two equations. Th
 
 ## Predicting several steps ahead
 
-At the current robot time $t$, let $x_{k\mid t}$ mean the predicted state $k$ steps into the future. The bar means that the prediction is being made at time $t$; it is not division.
+I use $x_{k\mid t}$ for the state predicted $k$ steps ahead from time $t$. For example, $x_{2\mid 5}$ is the prediction for step 7 made at step 5.
 
 The prediction begins from an estimated current state:
 
@@ -116,7 +116,7 @@ The [OSQP MPC example](https://osqp.org/docs/examples/mpc.html) shows a concrete
 
 ## A one-step calculation by hand
 
-Before solving a longer problem, I can simplify the numbers. For this paragraph only, use a one-second interval, start at rest at position zero, and aim for position one. The prediction is $p_1=\tfrac12u$.
+Start at rest at position zero and try to reach one meter in a single second. In this example the final position is $p_1=\tfrac12u$, so reaching the target would take $2$ m/s². The controller has a limit of $1$ m/s². How much acceleration does the optimizer actually choose?
 
 Take the teaching objective to be just final position error plus input effort:
 
@@ -136,7 +136,7 @@ The derivative $dJ/du=0.7u-1$ describes how the cost changes as I change the com
 
 <figure><img src="/images/writing/mpc/one-step-cost.svg" alt="Convex one-step cost curve with its unconstrained minimum outside the allowed acceleration interval, and the feasible minimum at the upper acceleration bound" loading="lazy"><figcaption>The exact cost in the worked one-step example. The green band is the allowed acceleration interval. This example uses a different timestep and simpler cost than the simulation below.</figcaption></figure>
 
-The target cannot be reached in this one step under the limit. A cost can still return the best available compromise. If I instead require the hard equality $p_1=1$, this particular problem has no feasible solution.
+With $u=1$ the mass gets halfway there. The position error is part of the cost, so that solution is allowed. Making $p_1=1$ a hard requirement would leave the solver with an infeasible problem.
 
 ## Costs and constraints do different jobs
 
@@ -200,7 +200,7 @@ The simulation solves the constrained problem at every update. For comparison, I
 
 <figure><img src="/images/writing/mpc/closed-loop-comparison.svg" alt="Calculated position, velocity and acceleration traces compare replanning MPC with unchanged execution of the initial plan after the same velocity disturbance" loading="lazy"><figcaption>Original deterministic point-mass simulation with the model, costs, bounds, and disturbance specified in the text. These are computed trajectories, not hardware measurements or performance claims about a robot platform.</figcaption></figure>
 
-The fixed command sequence continues as though the velocity change never happened. MPC uses the changed state to choose a new sequence. The resulting plots show feedback correction on this example; they do not establish robustness to all disturbances or superior performance to every other feedback controller.
+Look at the acceleration plot just after $1.2$ s. The controller running the fixed plan keeps sending the scheduled commands. MPC sees the lower velocity and changes its next command. This comparison isolates the effect of replanning for that one simulated disturbance.
 
 <figure><img src="/images/writing/mpc/predicted-and-realized.svg" alt="Predicted position trajectories from three different replanning times are shown alongside the realized MPC position, illustrating how the four-second horizon moves forward" loading="lazy"><figcaption>Dashed lines are predictions made at different times. The solid line is the realized simulated motion. Each prediction starts from the state available at its own solve; it has no advance knowledge of the velocity disturbance.</figcaption></figure>
 
@@ -244,4 +244,4 @@ The [Diffusion Policy post](/writing/diffusion-policy-from-ground-up/) also uses
 
 MPC and learning can also be combined. A learned dynamics model can supply predictions, a learned value function can help with terminal cost, and an MPC controller can provide labels for [imitation learning](/writing/imitation-learning-from-ground-up/). In [RL](/writing/reinforcement-learning-for-robots/), reward-based training can learn a policy that avoids solving the same explicit planning problem at every step. Each combination introduces its own model, data, and computation tradeoffs.
 
-For me, the useful way to read an MPC implementation is to identify the state estimate, dynamics, objective, constraints, horizon in seconds, and the command that actually reaches the system. Those choices explain the resulting behavior more directly than the name of the solver alone.
+In the simulation above, 20 steps sounds like a lot until you multiply by $0.2$ s and get four seconds. Cut the timestep in half with the same step count and the controller sees only two seconds ahead. For the stopping problem, that change is worth checking before tuning the solver.
