@@ -23,7 +23,7 @@ for (const post of writing) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(post.date) || new Date(post.date).toISOString().slice(0, 10) !== post.date) throw new Error(`Invalid writing date: ${post.slug}`);
   }
 }
-const publishedPosts = writing.filter(post => post.status === 'published').sort((a, b) => b.date.localeCompare(a.date));
+const publishedPosts = writing.filter(post => post.status === 'published');
 const escape = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const markdown = async file => marked.parse(await readFile(file, 'utf8'));
 const arrow = '<svg class="arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12 12 4M4 4h8v8"/></svg>';
@@ -120,10 +120,9 @@ async function page(path, title, body, active, description, math = false, wide =
   await writeFile(target, layout({ title, path, body, active, description, math, wide }));
   if (path !== '/404.html') pages.push(path);
 }
-const postDate = value => new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(value));
-await page('/writing/', 'Writing', `<p class="eyebrow">Notes & explanations</p><h1>Writing</h1><p class="page-intro">Notes on robotics, mathematics, and the systems I build.</p>${publishedPosts.length ? `<div class="writing-list">${publishedPosts.map(post => `<article class="writing-entry"><time datetime="${escape(post.date)}">${escape(postDate(post.date))}</time><h2><a href="/writing/${escape(post.slug)}/">${escape(post.title)}</a></h2><p>${escape(post.description)}</p>${post.tags?.length ? `<p class="writing-tags">${post.tags.map(escape).join(' · ')}</p>` : ''}</article>`).join('')}</div>` : '<p class="writing-empty">New essays and technical notes will appear here.</p>'}`, 'writing');
+await page('/writing/', 'Writing', `<h1>Writing</h1><p class="page-intro">Notes on robot control and learning, with examples I can work through by hand or in simulation.</p>${publishedPosts.length ? `<div class="writing-list">${publishedPosts.map(post => `<article class="writing-entry"><h2><a href="/writing/${escape(post.slug)}/">${escape(post.title)}</a></h2><p>${escape(post.description)}</p>${post.tags?.length ? `<p class="writing-tags">${post.tags.map(escape).join(' · ')}</p>` : ''}</article>`).join('')}</div>` : '<p class="writing-empty">New essays and technical notes will appear here.</p>'}`, 'writing');
 for (const post of publishedPosts) {
-  await page(`/writing/${post.slug}/`, post.title, `<article><a class="back-link" href="/writing/">Back to writing</a><p class="eyebrow"><time datetime="${escape(post.date)}">${escape(postDate(post.date))}</time></p><h1>${escape(post.title)}</h1><p class="page-intro">${escape(post.description)}</p><div class="prose writing-body">${await markdown(`content/writing/${post.slug}.md`)}</div></article>`, 'writing', post.description, true);
+  await page(`/writing/${post.slug}/`, post.title, `<article><a class="back-link" href="/writing/">Back to writing</a><h1>${escape(post.title)}</h1><p class="page-intro">${escape(post.description)}</p><div class="prose writing-body">${await markdown(`content/writing/${post.slug}.md`)}</div></article>`, 'writing', post.description, true);
 }
 
 await page('/', 'About', `<h1 class="about-heading">About</h1><div class="prose introduction">${await markdown('content/about.md')}</div>${publicationSection}<section class="selected-work" aria-labelledby="work-heading"><div class="section-heading"><h2 id="work-heading">Selected projects</h2><a class="subtle-link" href="/portfolio/">View all ${arrow}</a></div>${projectList(listedProjects)}</section>`);

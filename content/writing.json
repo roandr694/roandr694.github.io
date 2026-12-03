@@ -1,8 +1,8 @@
 [
   {
     "slug": "model-predictive-control-from-ground-up",
-    "title": "Model Predictive Control: predict, optimize, and replan",
-    "description": "Building MPC from dynamics, costs, and constraints, with worked examples and a disturbed point-mass simulation showing receding-horizon feedback.",
+    "title": "Model predictive control, one step at a time",
+    "description": "I solve a one-step control problem by hand, then simulate what happens when the controller has to replan mid-move.",
     "date": "2026-10-24",
     "tags": [
       "Robotics",
@@ -12,9 +12,21 @@
     "status": "published"
   },
   {
+    "slug": "reinforcement-learning-for-robots",
+    "title": "Notes on reinforcement learning in robotics",
+    "description": "What goes into a robot policy, what PPO updates, and why I’d start with a simple controller as a baseline.",
+    "date": "2026-10-24",
+    "tags": [
+      "Robotics",
+      "Reinforcement learning",
+      "Control"
+    ],
+    "status": "published"
+  },
+  {
     "slug": "imitation-learning-from-ground-up",
-    "title": "Imitation Learning: from demonstrations to a robot policy",
-    "description": "Behavior cloning, action losses, compounding errors, and DAgger, with a worked recovery simulation and connections to diffusion policies, RL, and VLAs.",
+    "title": "What a robot learns from demonstrations",
+    "description": "What to record during teleoperation, why small mistakes pile up, and how DAgger adds examples of recovery.",
     "date": "2026-10-24",
     "tags": [
       "Robotics",
@@ -25,8 +37,8 @@
   },
   {
     "slug": "diffusion-policy-from-ground-up",
-    "title": "Diffusion Policy: learning robot actions by removing noise",
-    "description": "From demonstrations and multimodal actions to noise prediction, diffusion sampling, and receding-horizon robot control.",
+    "title": "How Diffusion Policy picks the next move",
+    "description": "If both ways around an obstacle work, averaging them can send the gripper straight into it. Here’s how a diffusion policy models those choices.",
     "date": "2026-10-24",
     "tags": [
       "Robotics",
@@ -36,21 +48,9 @@
     "status": "published"
   },
   {
-    "slug": "reinforcement-learning-for-robots",
-    "title": "Notes on reinforcement learning in robotics",
-    "description": "Working through the control loop, rewards, value functions, PPO, and simulation-to-hardware transfer.",
-    "date": "2026-10-24",
-    "tags": [
-      "Robotics",
-      "Reinforcement learning",
-      "Control"
-    ],
-    "status": "published"
-  },
-  {
     "slug": "vla-from-ground-up",
     "title": "What is a VLA? From pixels and words to robot actions",
-    "description": "Building up vision–language–action models from robot policies, image tokens, and language to action decoding, training, and execution.",
+    "description": "I follow one instruction, ‘put the red cup in the sink,’ from the camera and language inputs to the commands that move the arm.",
     "date": "2026-10-24",
     "tags": [
       "Robotics",

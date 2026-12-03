@@ -1,14 +1,12 @@
-Suppose I can teleoperate a robot through a task, but writing a controller for every part of that task would be difficult. I can record what the robot sees and which commands I send. Imitation learning starts from those examples and asks how to turn them into a policy that can act on its own.
+Part of my work at the PSI Lab is collecting demonstrations through teleoperation. The basic setup is to drive a robot through a task and record what it sees alongside the commands it receives. For a grasp, that gives the policy examples of where to approach the object and when to close the gripper.
 
-The useful part is that the demonstrations already contain decisions: where to approach an object, when to close the gripper, and how to move after contact. The difficult part appears when the learned policy makes its first small mistake. Its next observation comes from the position it actually reached, which may be different from anything in the recording.
-
-I want to work through both parts: how the supervised learning problem is constructed, and why controlling a system introduces a problem beyond prediction on a fixed dataset.
+Now suppose the policy comes in a centimeter too far to the left. The next camera frame comes from that offset position. If all the demonstrations show clean approaches, what example tells it how to get back on track? That’s the part of imitation learning I want to spend time on here.
 
 <figure><video controls playsinline preload="none" style="width:100%;aspect-ratio:16/9;object-fit:contain;border-radius:4px" aria-label="robomimic project overview by the research authors"><source src="https://robomimic.github.io/assets/robomimic_video.mp4" type="video/mp4">Watch the <a href="https://robomimic.github.io/">robomimic project overview</a>.</video><figcaption>The research team’s <a href="https://robomimic.github.io/">robomimic</a> overview, showing robot learning from demonstrations. This is external research footage. The scalar simulations and drawings below are separate teaching examples.</figcaption></figure>
 
 ## What a demonstration contains
 
-A demonstration is usually a time-aligned recording. At each control step $t$, I want the observation available before choosing the action, the command that was chosen, and enough timing information to interpret the pair.
+A training pair combines an observation available to the policy before a command with the command from the demonstration. At step $t$, timestamps let me check that I’m pairing the command with the right camera frame and joint measurements.
 
 For a manipulation task, that might look like this:
 
@@ -19,7 +17,7 @@ For a manipulation task, that might look like this:
 | Action | Desired joint positions or gripper displacement | The command the policy should learn to produce |
 | Timing and episode boundaries | Timestamps, resets, task completion | Correct alignment and separation of complete attempts |
 
-Teleoperation means a person controls the robot remotely through an interface. The recorded action could be the command after interface scaling or filtering, rather than the operator's raw input. I need to know which one the deployment controller expects.
+In teleoperation a person drives the robot through an interface. A joystick value of $0.5$ could become a small gripper displacement after scaling or filtering. The target in the dataset needs to match the interface the policy will use when it controls the robot.
 
 A commanded target and a measured result also differ. A desired gripper position is not automatically the position reached one frame later. Actuator dynamics, contact, and delays sit between them. Replacing action labels with future measured positions changes the learning problem.
 
@@ -121,9 +119,7 @@ With $\epsilon=0.01$ and $T=100$, this is about $0.634$. Even a small per-decisi
 
 <figure><img src="/images/writing/imitation-learning/deviation-probability.svg" alt="Analytical probability of at least one deviation rises with the number of decisions under independent per-decision probabilities of 0.5, 1, and 2 percent" loading="lazy"><figcaption>The independent-decision calculation above. This is not a prediction of task failure or a measured behavior-cloning error rate.</figcaption></figure>
 
-One deviation does not necessarily cause failure. A controller may recover immediately, and many differences from a demonstration are harmless. Real errors can also be correlated, and their probabilities can change after a deviation. The calculation is useful for thinking about task length, but it does not capture the full compounding-error problem.
-
-The harder issue is what happens next: leaving the demonstrated region can make later decisions much less reliable. That is why collecting recovery behavior can be valuable even when clean demonstrations already look consistent.
+A deviation can be harmless if the controller corrects it on the next step. It can also change the odds of making another mistake, which the independent-decision example leaves out. Think back to the offset gripper. A demonstration of how to approach the object from there would give the policy a useful action for that next frame.
 
 ## Asking the expert about the learner's situations
 
@@ -200,8 +196,8 @@ I would split complete episodes before constructing overlapping training windows
 
 For evaluation, I want both prediction metrics and actual rollouts. Held-out action loss measures agreement with labels; task success measures whether the task is completed under specified conditions. Their units and purposes differ. The [robomimic study](https://arxiv.org/abs/2108.03298) examines how demonstration quality and algorithmic choices affect robot learning, including the mismatch between training objectives and evaluation.
 
-A success rate also needs a denominator and test conditions. An invented result of 16 successes in 20 attempts is an estimate of $0.8$, with substantial uncertainty from so few runs. I would report the attempts, how resets were chosen, and the failure patterns rather than presenting that number as a universal property of the policy. It is not a result from any experiment in these notes.
+Imagine a policy completes 16 of 20 test runs. I'd report the count alongside the reset conditions and look at those four failures. Four missed grasps from the same angle would send me back to a different part of the data than four objects slipping on the way to the bin.
 
 The connection to [RL](/writing/reinforcement-learning-for-robots/) is that demonstrations can initialize behavior and subsequent reward-based training can improve it under a chosen objective. The connection to [VLAs](/writing/vla-from-ground-up/) is that a model using images and instructions can still be trained with imitation losses on recorded actions. Neither a large architecture nor a more expressive action distribution removes the need to understand which situations the data covers.
 
-For me, the most useful question after fitting a policy is what its next input will look like after a small error. That connects the dataset to the controller, and helps decide whether the next useful step is a better model, a different observation, or another demonstration of how to recover.
+I'd start with the first frame after a missed grasp. Does the camera still show the object clearly? Is there a demonstrated action for retrying from that position? Those two checks tell me whether to look at the observation setup or collect another kind of demonstration.

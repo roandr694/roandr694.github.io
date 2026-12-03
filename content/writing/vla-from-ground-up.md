@@ -1,8 +1,6 @@
-When I read a VLA paper, I find it useful to follow one instruction all the way to the robot: “put the red cup in the sink.” Somewhere between that sentence and the gripper moving, there has to be a representation of the scene, a choice of what to do next, and a command that the controller can actually execute.
+“Put the red cup in the sink” makes sense to me as soon as I see the kitchen. A robot arm still needs a command it can run. I want to follow what happens between the camera seeing that cup and the gripper starting to move.
 
-VLA stands for vision–language–action. The term describes a family of models that use visual observations and language to produce robot actions. A practical policy may also take joint measurements, previous observations, or an embodiment identifier. There is no single mandatory VLA architecture, action representation, or training algorithm.
-
-I am going to build up the idea through a manipulation example. The notation is deliberately generic; where I discuss a particular system, I link to its authors.
+VLA stands for vision–language–action. The model uses images and an instruction to predict robot actions. It can also use inputs such as joint measurements or recent camera frames. The exact output depends on the system, so I’ll start with what an ordinary arm policy can send to a controller.
 
 ## Starting with an ordinary robot policy
 
@@ -30,15 +28,15 @@ For the cup example, the instruction identifies the desired behavior, the image 
 
 A vision–language model, or VLM, is trained to relate images and text. For example, it may learn to answer questions about an image or generate a description conditioned on it. This gives it representations associated with objects, attributes, and language. A VLA adapts those representations to predicting actions using robot experience.
 
-That distinction matters for data. Image–text pretraining can provide useful associations for “red,” “cup,” and “sink.” It does not directly supply the motor commands for grasping this cup with this gripper. Robot trajectories provide examples of how the observations and instructions relate to actions over time.
+Image–text data can help a model pick out “red cup” and “sink” in a scene. To learn how to grasp the cup, the model also needs examples of what the robot did. A recorded trajectory can pair the image with how the arm moved and when the gripper closed.
 
-A system can also use a VLM to select a skill or generate a plan, with a separate controller doing the movement. That is a useful architecture, but it is different from a model whose learned output includes the robot action representation itself. I want to know which interface a paper means when it uses the word “action.”
+When a paper says the model outputs an action, I look for the actual output. It might return a label like “grasp” for a separate controller to handle. In the VLA examples here, the output is closer to the motion itself, such as a displacement for the gripper.
 
 <figure><img src="/images/writing/vla-notes/pipeline.svg" alt="Camera images go through a visual encoder; instruction words go through a text tokenizer; optional robot measurements are encoded; the resulting context conditions an action decoder and then a robot controller" loading="lazy"><figcaption>A generic VLA pipeline. Some models share a transformer between modalities; others attach a separate action expert or head. The low-level controller remains part of the deployed system.</figcaption></figure>
 
 ## What I mean by an embedding
 
-Before going further, I need to unpack the word *representation*. The robot's input arrives in one form, such as pixels, but the model performs most of its calculations on arrays of numbers. A representation is a way of expressing the input in a form those calculations can use. An embedding is a vector-valued representation: an ordered list of numbers associated with an input or part of an input.
+The camera gives the model a grid of pixel values. An encoder can take that grid, or one patch of it, and produce a vector that later layers use. That vector is an *embedding*.
 
 For a visual input $x$, I can write
 
@@ -105,7 +103,7 @@ These visual tokens are learned feature vectors. They are not necessarily discre
 
 ## Adding language and robot measurements
 
-A text tokenizer first turns the instruction into a sequence of vocabulary IDs. Those IDs are integer labels used to look up entries in a vocabulary. An ID of 42 does not mean twice as much of something as an ID of 21. Token boundaries can fall between words, inside words, or around punctuation, depending on the tokenizer.
+A text tokenizer splits the instruction into pieces and looks up a vocabulary ID for each piece. A word like “gripper” might be one token or several, depending on the vocabulary. Token ID 42 is just an index into that vocabulary.
 
 An embedding table then maps each ID to a vector. If the vocabulary has $V$ entries and the embedding dimension is $d$, the table can be written as $E\in\mathbb R^{V\times d}$. Looking up token $i$ selects row $E_i$. The integer ID and the vector retrieved from it are different objects. Subsequent network layers transform those initial vectors using their context.
 
@@ -171,7 +169,7 @@ $$
 
 The first components describe a position change, the next describe an orientation change under a specified convention, and $g$ controls the gripper. Other policies output joint configurations, velocities, or different rotation representations. Some include a termination signal. I need the dataset's definition before interpreting any of these numbers.
 
-For example, $\Delta x=0.02$ only means “move two centimeters along x” if the system defines it in meters and as a displacement. I still need the coordinate frame. A translation expressed in a camera frame would be rotated into the robot base frame using
+Say the model outputs $\Delta x=0.02$ and the dataset defines that as a displacement in meters. That’s two centimeters, but along whose x-axis? If the action is in the camera frame and the controller wants it in the robot base frame, the displacement has to be rotated:
 
 $$
 \Delta p_{\rm base}=R_{{\rm base}\leftarrow{\rm camera}}
@@ -282,7 +280,7 @@ The second index records when the prediction was made. Predicting a coherent chu
 
 Executing a longer portion of a chunk reduces calls to the model, but leaves more time between observation updates. If an object slips halfway through, an old prediction may continue moving toward where the object used to be. Closed-loop operation depends on how predictions are refreshed and executed.
 
-Latency also changes which observation an action refers to. At a 20 Hz action rate, there are 50 ms between commands. An illustrative 200 ms inference time spans four action intervals. A real system needs a defined strategy for that delay: buffering, asynchronous inference, prediction alignment, shorter execution windows, or another timing design. Receding-horizon notation alone does not solve synchronization.
+At 20 Hz, there are 50 ms between commands. If inference takes 200 ms, four command intervals pass while the model works from that frame. I’d want to know what the robot is doing in those four intervals and where the new prediction starts in the command queue.
 
 ## How the robot data trains the policy
 
@@ -301,9 +299,11 @@ $$
 
 Negative log-likelihood penalizes the model for assigning low probability to the demonstrated output. For a single target token, a probability of $0.9$ gives a loss of about $0.105$, whereas $0.1$ gives about $2.303$, using natural logarithms. Lower loss favors putting more probability on the demonstrated token; it does not directly measure whether a complete robot rollout succeeds.
 
-During training, teacher forcing supplies the correct preceding target tokens when predicting the next one. At deployment, an autoregressive decoder instead conditions on its own earlier predictions. This difference matters if an early error changes the context for later predictions. A continuous generative decoder instead uses its corresponding training objective, such as the flow loss above. The exact modules being updated depend on the training recipe. Fine-tuning continues optimization from existing weights using new data. Freezing a module means keeping its parameters fixed during that stage. Adapters add smaller trainable components to an existing network. These choices affect computation and what can adapt; none guarantees successful transfer by itself.
+With teacher forcing, the decoder sees the correct preceding tokens during training. On the robot it sees its own predictions, so one wrong token can affect the rest of the action. A continuous decoder uses a loss suited to its output, such as the flow loss above.
 
-The data alignment is important enough to examine separately. I want to know when the image was captured, when proprioception was sampled, what command the demonstrator issued, and when that command reached the controller. Those timestamps are related but can differ. Pairing an observation with the wrong action can make the learning target inconsistent.
+The training recipe also says which weights can change. Fine-tuning starts with existing weights and updates them on new data. A frozen visual encoder keeps its weights fixed. An adapter is a small trainable module that can adjust how a larger network is used.
+
+I’d check the timestamps on a grasp example. If the frame shows the gripper already closed and the action label says to close it, the observation might have been recorded too late. I want the training pair to reflect what was visible when the command was chosen.
 
 Language labels also vary in quality. A whole episode might have the instruction “put the cup in the sink,” while only a small part of it shows the grasp. A model has to relate that task label to the relevant action at each stage. The demonstrations still need to cover useful behavior, recovery, and the situations in which the policy will be evaluated.
 
@@ -332,13 +332,9 @@ I would also separate visual transfer from behavioral transfer. Recognizing a ne
 
 <figure><video controls playsinline preload="none" style="width:100%;border-radius:4px"><source src="https://openvla.github.io/static/videos/carousel/bridge_pick_clutter_2.mp4" type="video/mp4">Your browser cannot play this video. <a href="https://openvla.github.io/">View the authors’ demonstrations.</a></video><figcaption>An OpenVLA manipulation example, embedded from the authors’ <a href="https://openvla.github.io/">project page</a>. The video belongs to that work; it is not an experiment from my projects.</figcaption></figure>
 
-## Following the instruction through the whole system
+## Back to the red cup
 
-Returning to the red cup: the cameras provide images, the language tokenizer represents the instruction, and the encoders produce the context used to predict actions. The output is decoded and unnormalized according to a specific robot interface. A controller executes it, new measurements arrive, and the policy is called again according to the system's timing scheme.
-
-At each stage there are assumptions I can inspect. Does the camera show the sink? Is the action in the right frame? Does the gripper convention match the training data? How old is the image by the time the command executes? What happens if the grasp fails?
-
-That is the level at which a VLA starts to make sense to me. The language and visual pretraining are useful parts of the policy, but I still want to trace how a predicted action becomes a movement and how the next observation changes what happens afterward.
+One test I’d try is to keep the scene fixed and ask for the blue cup instead. I’d look at where the first few commands send the gripper. Then I’d try a reset with the red cup in a different spot. If the model picks the right cup but moves past it, I’d check the decoded displacement and its coordinate frame before blaming the language model.
 
 ## Sources
 
