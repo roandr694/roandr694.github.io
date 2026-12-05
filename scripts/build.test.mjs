@@ -10,6 +10,7 @@ test('writing lists published entries in source order without dates, renders mat
   try {
     for (const directory of ['scripts', 'content', 'assets', 'images', 'files']) await cp(directory, join(fixture, directory), { recursive: true });
     await cp('package.json', join(fixture, 'package.json'));
+    await cp('googled30e596fcfa9f1b5.html', join(fixture, 'googled30e596fcfa9f1b5.html'));
     await symlink(resolve('node_modules'), join(fixture, 'node_modules'));
     await mkdir(join(fixture, 'content/writing'), { recursive: true });
     await writeFile(join(fixture, 'content/writing.json'), JSON.stringify([
@@ -22,6 +23,7 @@ test('writing lists published entries in source order without dates, renders mat
     await writeFile(join(fixture, 'content/writing/another-note.md'), 'A second public article.');
     execFileSync(process.execPath, ['scripts/build.mjs'], { cwd: fixture, stdio: 'pipe' });
     execFileSync(process.execPath, ['scripts/check.mjs'], { cwd: fixture, stdio: 'pipe' });
+    assert.equal(await readFile(join(fixture, 'dist/googled30e596fcfa9f1b5.html'), 'utf8'), await readFile('googled30e596fcfa9f1b5.html', 'utf8'));
     const list = await readFile(join(fixture, 'dist/writing/index.html'), 'utf8');
     const article = await readFile(join(fixture, 'dist/writing/public-note/index.html'), 'utf8');
     const sitemap = await readFile(join(fixture, 'dist/sitemap.xml'), 'utf8');

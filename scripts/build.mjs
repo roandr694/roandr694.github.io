@@ -113,6 +113,7 @@ for (const file of ['build/three.module.min.js', 'build/three.core.min.js', 'LIC
   await cp(`node_modules/three/${file}`, target);
 }
 await writeFile('dist/.nojekyll', '');
+await cp('googled30e596fcfa9f1b5.html', 'dist/googled30e596fcfa9f1b5.html');
 const pages = [];
 async function page(path, title, body, active, description, math = false, wide = false) {
   const target = path.endsWith('.html') ? `dist${path}` : `dist${path}index.html`;
