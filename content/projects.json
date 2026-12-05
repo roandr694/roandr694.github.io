@@ -108,6 +108,26 @@
     ]
   },
   {
+    "slug": "hector-mini",
+    "year": "2025",
+    "category": "Robotics · Bipedal locomotion · Simulation",
+    "title": "HECTOR Mini, a 3D-printed biped",
+    "summary": "A compact biped developed by Junheng Li at USC’s DRCL. I worked with Junheng on design and control co-optimization. This page documents the platform and shows it walking and turning in MuJoCo.",
+    "lead": "HECTOR Mini is a 3D-printed research biped developed by Junheng Li at USC’s Dynamic Robotics and Control Laboratory, where he mentored my work on the project.",
+    "media": {
+      "image": "/images/hector-mini/walking-poster.webp",
+      "video": "/files/hector-mini/walking-simulation.mp4",
+      "alt": "The matte-black HECTOR Mini walking on a rendered quarry test track",
+      "detail": false
+    },
+    "links": [
+      {
+        "label": "Junheng Li’s project write-up",
+        "url": "https://junhengl.github.io/posts/2025/08/blog-post-1/"
+      }
+    ]
+  },
+  {
     "slug": "solar-panel-tracker",
     "year": "2023",
     "category": "Embedded systems \u00b7 Renewable energy",
