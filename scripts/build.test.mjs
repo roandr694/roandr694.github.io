@@ -24,6 +24,11 @@ test('writing lists published entries in source order without dates, renders mat
     execFileSync(process.execPath, ['scripts/build.mjs'], { cwd: fixture, stdio: 'pipe' });
     execFileSync(process.execPath, ['scripts/check.mjs'], { cwd: fixture, stdio: 'pipe' });
     assert.equal(await readFile(join(fixture, 'dist/googled30e596fcfa9f1b5.html'), 'utf8'), await readFile('googled30e596fcfa9f1b5.html', 'utf8'));
+    const homepage = await readFile(join(fixture, 'dist/index.html'), 'utf8');
+    const structured = JSON.parse(homepage.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)[1]);
+    assert.equal(structured['@type'], 'ProfilePage');
+    assert.equal(structured.mainEntity.name, 'Rodrigo Andrade');
+    assert.match(homepage, /<title>Rodrigo Andrade \| Robotics &amp; Engineering<\/title>/);
     const list = await readFile(join(fixture, 'dist/writing/index.html'), 'utf8');
     const article = await readFile(join(fixture, 'dist/writing/public-note/index.html'), 'utf8');
     const sitemap = await readFile(join(fixture, 'dist/sitemap.xml'), 'utf8');
