@@ -109,6 +109,7 @@
   },
   {
     "slug": "hector-mini",
+    "math": true,
     "year": "2025",
     "category": "Robotics · Bipedal locomotion · Simulation",
     "title": "HECTOR Mini, a 3D-printed biped",
