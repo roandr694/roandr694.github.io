@@ -10,5 +10,16 @@
   "url": "https://roandr694.github.io",
   "description": "Rodrigo Andrade — Electrical and Computer Engineering undergraduate at USC, researching robot learning, manipulation, and humanoid robots.",
   "bio": "Robot learning, manipulation, and humanoid robots.",
-  "interests": ["Robot learning", "Robotic manipulation", "Humanoid robots"]
+  "interests": [
+    "Robot learning",
+    "Robotic manipulation",
+    "Humanoid robots"
+  ],
+  "seoTitle": "Rodrigo Andrade | Robotics & Engineering",
+  "affiliation": {
+    "name": "University of Southern California",
+    "url": "https://www.usc.edu/"
+  },
+  "openreview": "https://openreview.net/profile?id=~Rodrigo_Andrade2",
+  "homeDescription": "Rodrigo Andrade is an Electrical and Computer Engineering undergraduate at the University of Southern California (USC), researching robot learning, robotic manipulation, and humanoid robots."
 }

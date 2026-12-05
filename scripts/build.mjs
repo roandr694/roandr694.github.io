@@ -39,20 +39,42 @@ function profileLink(url, label, icon) {
  return `<a class="profile-link profile-link-${icon}" href="${escape(url)}"${icon === 'resume' ? ' type="application/pdf"' : ''}><svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${profileIcons[icon]}</svg>${escape(label)}</a>`;
 }
 
+const profileSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'ProfilePage',
+  '@id': profile.url + '/#profile',
+  url: profile.url + '/',
+  name: profile.seoTitle,
+  description: profile.homeDescription,
+  mainEntity: {
+    '@type': 'Person',
+    '@id': profile.url + '/#person',
+    name: profile.name,
+    url: profile.url + '/',
+    description: profile.homeDescription,
+    affiliation: { '@type': 'CollegeOrUniversity', ...profile.affiliation },
+    sameAs: [profile.github, profile.linkedin, profile.openreview].filter(Boolean),
+    knowsAbout: profile.interests
+  }
+};
+const jsonLd = value => JSON.stringify(value).replace(/</g, '\\u003c');
+
 function layout({ title, path, active = 'about', body, description = profile.description, math = false, wide = false }) {
+  const pageTitle = path === '/' ? profile.seoTitle : title + ' — ' + profile.name;
+  if (path === '/') description = profile.homeDescription;
   return `<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>${escape(title)} — ${escape(profile.name)}</title>
+  <title>${escape(pageTitle)}</title>
   <meta name="description" content="${escape(description)}">
   <link rel="canonical" href="${escape(profile.url + path)}">
-  <meta property="og:title" content="${escape(title)} — ${escape(profile.name)}">
+  <meta property="og:title" content="${escape(pageTitle)}">
   <meta property="og:description" content="${escape(description)}">
   <meta property="og:type" content="website">
   <meta property="og:url" content="${escape(profile.url + path)}">
-  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  ${path === '/' ? `<meta name="author" content="${escape(profile.name)}">\n  <meta name="robots" content="index, follow">\n  <script type="application/ld+json">${jsonLd(profileSchema)}</script>\n  ` : ''}<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/assets/style.css?v=${styleVersion}">
   ${math ? '<link rel="stylesheet" href="/assets/katex/katex.min.css">' : ''}
 </head>
