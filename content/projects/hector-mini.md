@@ -171,3 +171,62 @@ I measured each landing peak as the highest total normal force in the first 120 
 </figure>
 
 The experiment stayed in simulation. I used the repository's model with a simplified sole contact model and treated friction, compliance, and motor limits as modeling assumptions. Real-to-sim calibration using hardware measurements and on-robot tests would be separate experiments. The force traces helped me understand why the first run looked so abrupt. The stress and fatigue life of an actual printed foot remain open questions.
+
+## A split spring foot for HECTOR Mini
+
+When I worked with Junheng at DRCL, I designed a replacement foot with a curved blade and a lengthwise split. The idea was to let the foot yield a little on landing, store some of that energy, and give some of it back as the leg pushes off. The split lets the two sides of the sole deflect independently when the robot loads one edge, as it might during a lateral step. I designed it for high-infill carbon-fiber PETG. The material is stiff enough to hold the foot's shape under light loads, while the thin blade is where I intended most of the flex to happen.
+
+<figure class="project-figure">
+  <video controls playsinline preload="none" poster="/images/hector-mini/v3-running-poster.jpg" aria-label="HECTOR Mini with the V3 split spring feet starts walking, accelerates, and crosses the 21-meter mark"><source src="/files/hector-mini/v3-running.mp4" type="video/mp4"><a href="/files/hector-mini/v3-running.mp4">Watch the V3 MuJoCo run</a></video>
+  <figcaption>A continuous 30-second MuJoCo rollout at real-time speed. HECTOR Mini starts walking, accelerates and crosses the 21 m line.</figcaption>
+</figure>
+
+<figure class="project-figure">
+  <img src="/images/hector-mini/v3-foot.png" loading="lazy" decoding="async" alt="Side and sole projections of the V3 STL showing the ankle mount, curved compliant blade, and lengthwise split.">
+  <figcaption>Two projections of my V3 STL. The blade extends from the ankle mount, and the slot separates the two rails toward the toe.</figcaption>
+</figure>
+
+### From the printed shape to a spring model
+
+I kept the STL for the visible geometry. To approximate flex in MuJoCo, I put contact pads along the sole and let each half move on its own damped vertical slide. Each slide has an assumed stiffness of $k=9{,}000$ N/m and damping of $c=8$ N·s/m. If $x$ is compression, the slide stores $E_s=\tfrac12 kx^2$ joules. For example, one half compressed by 6 mm stores about $0.16$ J. The dashpot dissipates energy at the rate $c\dot{x}^2$. As the spring unloads, $-kx\dot{x}$ is positive and energy flows out of the spring. The two-slide model captures independent compression and rebound. The actual blade's stiffness, strain distribution and fatigue life would take measurements on a printed foot.
+
+### What changed in the controller
+
+I added the four slide displacements and their velocities to the observations, so the PPO policy could react as the sole compressed. Its outputs still correct a nominal joint trajectory, and PD loops still turn those targets into torque. I rewarded landing on the other foot after a flight phase because the earlier run sometimes left the ground and landed back on the same foot. In the last round, I kept the trained V3 network and searched over the nominal gait's timing and joint motion. That meant testing changes to swing clearance, the fraction of the cycle spent in stance, and how the hip and ankle brought the foot into the next step.
+
+In the previous V3 iteration, the simulated robot ran at $0.79$ m/s and switched feet after a flight on $27\%$ of steps. The retuned gait reached $0.83$ m/s and raised that fraction to $87\%$. It finished 12 of 12 trials without a fall, and a second set of 12 initializations also finished without a fall. The average torso pitch stayed close to $9^\circ$ forward.
+
+### Three ways of moving the same robot
+
+The C++ reference below is the timed joint trajectory with PD feedback used in the original walking video. The repository's MPC and WBC modes are described earlier on the page. I measured the C++ walk from 2 to 10 seconds in a replay of that controller. For the two PPO setups I used the steady portion of twelve 30-second trials with the same initialization seeds, each at its demonstrated running command. The C++ row uses one walking rollout, and the two PPO rows use the median of their twelve runs. This comparison shows how the three configurations move at their respective operating speeds. Both the foot and the running controller change between the PPO setups.
+
+| Simulated measurement | C++ gait + PD, original foot | Earlier PPO, original foot | Retuned PPO gait, V3 foot |
+| --- | ---: | ---: | ---: |
+| Forward speed | 0.24 m/s | 0.60 m/s | 0.83 m/s |
+| Forward distance per step | 8.3 cm | 19.7 cm | 26.0 cm |
+| Steps with flight and a change of support foot | 0% | 25% | 87% |
+| 95th percentile of interval peak vertical force | 2.57× body weight | 2.82× body weight | 3.42× body weight |
+| Positive actuator work per forward meter | 24.4 J/m | 15.4 J/m | 18.4 J/m |
+
+<figure class="project-figure">
+  <img src="/images/hector-mini/v3-gait-comparison.png" loading="lazy" decoding="async" alt="Bar charts comparing speed, step length and flight with a change of support for all three controllers.">
+  <figcaption>The V3 setup took longer steps at its higher operating speed. A flight is counted here only when both feet are off the ground for at least 20 ms and the dominant support changes sides.</figcaption>
+</figure>
+
+<figure class="project-figure">
+  <img src="/images/hector-mini/v3-contact-timing.png" loading="lazy" decoding="async" alt="Three equal-duration timelines showing when the left and right foot contact the floor for the C++ walk, original-foot PPO, and V3 run.">
+  <figcaption>Contact timing over 2.5-second excerpts. Colored bands show when each foot touches the ground. Blank space across both rows is flight, and overlapping bands show that both feet touch down.</figcaption>
+</figure>
+
+### Where the energy goes
+
+I logged actuator torque $\tau_j$ and angular velocity $\dot{q}_j$ at every 1 ms physics step. Positive mechanical work is the sum of $\max(0,\tau_j\dot{q}_j)\Delta t$ over actuators and time. I divided that total by forward distance to get joules per meter. This measures work delivered by the simulated actuators. Battery draw would also depend on motor losses, electronics and how braking energy is handled.
+
+In the V3 trials, the springs returned about $0.26$ J per step while the rear foot was still loaded and behind the hip. That is the part of the rebound that overlaps with push-off. At its faster pace the V3 setup used more positive actuator work per meter than the earlier PPO run and also produced a higher P95 vertical load. The load statistic is the 95th percentile of the maximum total normal force within each 10 ms control interval. These are results from the simulated contact model, with estimated compliance and grip.
+
+<figure class="project-figure">
+  <img src="/images/hector-mini/v3-energy.png" loading="lazy" decoding="async" alt="Positive actuator work per forward meter for each controller and stored spring energy during a V3 step, with the loaded interval shaded.">
+  <figcaption>Left, positive actuator work per forward meter. Right, the energy in the two springs of one V3 foot during an example step. A falling curve within the shaded support interval means the springs are releasing stored energy while the foot is still loaded.</figcaption>
+</figure>
+
+[Download the comparison data and per-trial measurements](/files/hector-mini/v3-comparison-data.json)
