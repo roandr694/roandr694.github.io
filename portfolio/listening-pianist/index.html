@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Listening Pianist: expressive piano from a score — Rodrigo Andrade</title>
+  <meta name="description" content="A score-to-performance model that plays sheet music with human timing, dynamics, articulation and half pedaling. An 85M-parameter rectified-flow transformer pretrained on 1.8 billion notes, with a sample-based piano engine and a held-out comparison against Pianist Transformer and PianoFlow.">
+  <link rel="canonical" href="https://roandr694.github.io/portfolio/listening-pianist/">
+  <meta property="og:title" content="Listening Pianist: expressive piano from a score — Rodrigo Andrade">
+  <meta property="og:description" content="A score-to-performance model that plays sheet music with human timing, dynamics, articulation and half pedaling. An 85M-parameter rectified-flow transformer pretrained on 1.8 billion notes, with a sample-based piano engine and a held-out comparison against Pianist Transformer and PianoFlow.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://roandr694.github.io/portfolio/listening-pianist/">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/style.css?v=068a39d12fc2">
+  <link rel="stylesheet" href="/assets/katex/katex.min.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="masthead"><div class="header-inner">
+    <a class="wordmark" href="/">Rodrigo Andrade</a>
+    <nav aria-label="Main navigation"><a href="/">About</a><a href="/portfolio/" aria-current="page">Projects</a><a href="/writing/">Writing</a></nav>
+  </div></header>
+  <div class="page-grid">
+    <aside class="profile" aria-label="Profile">
+      <a class="monogram" href="/" aria-label="Rodrigo Andrade home">RA</a>
+      <h2>Rodrigo Andrade</h2>
+      <p class="role">Electrical &amp; Computer Engineering · USC</p>
+      <p class="profile-bio">Robot learning, manipulation, and humanoid robots.</p>
+      <p class="location"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2"/></svg>Los Angeles, US</p>
+      <div class="profile-links"><a class="profile-link profile-link-email" href="mailto:rpandrad@usc.edu"><svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 6 9 7 9-7"/></svg>Email</a><a class="profile-link profile-link-github" href="https://github.com/roandr694"><svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-4 1-4-2-6-2m12 5v-4c0-1 .1-2-.5-2.5 3-.3 6-1.5 6-6a5 5 0 0 0-1.4-3.5 5 5 0 0 0-.1-3.5s-1.1-.3-3.6 1.4a12 12 0 0 0-6.8 0C6.1 2.2 5 2.5 5 2.5A5 5 0 0 0 4.9 6a5 5 0 0 0-1.4 3.5c0 4.5 3 5.7 6 6-.6.5-.6 1.5-.5 2.5v4"/></svg>GitHub</a><a class="profile-link profile-link-linkedin" href="https://www.linkedin.com/in/rodrigo-andr/"><svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 10v7m0-10v.1M11 17v-7m0 3c0-4 6-4 6 0v4"/></svg>LinkedIn</a><a class="profile-link profile-link-resume" href="/files/rodrigo-andrade-resume.pdf" type="application/pdf"><svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H5v20h14V7zM14 2v5h5M8 12h8M8 16h8"/></svg>Resume</a></div>
+      <div class="interests"><h3>Research interests</h3><ul><li>Robot learning</li><li>Robotic manipulation</li><li>Humanoid robots</li></ul></div>
+    </aside>
+    <main id="main" tabindex="-1"><a class="back-link" href="/portfolio/">Back to projects</a><p class="eyebrow project-detail-category">2026 / Generative models · Music performance</p><h1 class="project-title">Listening Pianist: expressive piano from a score</h1><p class="page-intro">Listening Pianist reads a score and decides, note by note, how a pianist might play it: where to stretch time, which notes to bring out, how long to hold them and how deep to press the pedal. On 15 held-out works it shaped tempo closer to human pianists than the two published models I compared it with.</p><figure class="project-figure"><img src="/images/listening-pianist/hero.webp" alt="Piano roll of the model&#39;s performance of the coda of Chopin&#39;s Ballade No. 4: green note bars in rising and falling runs, darker for louder notes, with the sustain-pedal depth drawn as a gold band underneath." width="960" height="640"><figcaption>A 16-second passage from the coda of Chopin&#39;s Ballade No. 4 as performed by the model. Each bar is a note, darker for a harder key strike. The gold band at the bottom is the sustain pedal&#39;s depth, which rises and falls continuously.</figcaption></figure><div class="prose project-body"><h2>From a score to a performance</h2>
+<p>A score tells a pianist which notes to play and roughly when. It leaves almost everything that makes a performance sound human to the player: how much to slow down at the end of a phrase, which voice in a chord to bring out, how long to hold each note, and how far to press the sustain pedal. If a computer plays a score exactly as written, every quarter note lasts the same time and every note is struck equally hard. The result is accurate, but it sounds mechanical.</p>
+<p>Listening Pianist takes a score as MusicXML or MIDI and produces an expressive performance of it, first as a performance MIDI file and then as audio. I designed and trained the model, built the evaluation and wrote the sound engine. The project ran as a series of logged experiments, 27 in total, each with its command, git hash, seed and result, so every number on this page comes from a recorded run.</p>
+<figure class="project-figure">
+  <ol class="dj-pipeline" aria-label="Listening Pianist pipeline">
+    <li><svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h26M3 13h26M3 18h26M3 23h26"/><circle cx="10" cy="20.5" r="2.5" fill="currentColor"/><path d="M12.5 20.5V6"/><circle cx="21" cy="15.5" r="2.5" fill="currentColor"/><path d="M23.5 15.5V3"/></svg><strong>Score</strong><span>MusicXML or MIDI</span></li>
+    <li><svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6h6v4H5zM13 12h9v4h-9zM8 18h5v4H8zM17 24h10v4H17z"/></svg><strong>Note features</strong><span>28 per note</span></li>
+    <li><svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 24C10 24 10 8 16 8s6 16 12 16"/><circle cx="4" cy="24" r="2" fill="currentColor"/><circle cx="28" cy="24" r="2" fill="currentColor"/></svg><strong>Flow transformer</strong><span>Timing, loudness, pedal</span></li>
+    <li><svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="26" height="18" rx="2"/><path d="M9 7v11m5-11v11m5-11v11m5-11v11"/></svg><strong>Sample piano</strong><span>Half pedal</span></li>
+    <li><svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13v6h5l7 6V7l-7 6zM21 11a7 7 0 0 1 0 10M25 7a12 12 0 0 1 0 18"/></svg><strong>Audio</strong><span>Hall or studio</span></li>
+  </ol>
+  <figcaption>The model decides how to play each note. A separate sample engine turns those decisions into sound.</figcaption>
+</figure>
+
+<h2>What the model has to decide</h2>
+<p>For every note in the score, the model predicts a handful of numbers. Each one is measured relative to what the score says, so the model learns interpretation instead of memorizing absolute values.</p>
+<table>
+<thead>
+<tr>
+<th>Quantity</th>
+<th>What it means at the piano</th>
+<th>How it is stored</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Tempo</td>
+<td>Speeding up and slowing down across a phrase (rubato)</td>
+<td>log ratio of the played tempo to the written tempo</td>
+</tr>
+<tr>
+<td>Timing</td>
+<td>Small offsets, such as a melody note landing slightly before its chord</td>
+<td>deviation from the local beat</td>
+</tr>
+<tr>
+<td>Velocity</td>
+<td>How hard the key is struck, which sets loudness and tone</td>
+<td>MIDI velocity, 1 to 127</td>
+</tr>
+<tr>
+<td>Articulation</td>
+<td>Legato versus detached playing</td>
+<td>log ratio of the played length to the written length</td>
+</tr>
+<tr>
+<td>Pedal</td>
+<td>How deeply the sustain pedal is pressed</td>
+<td>depth at four points between this note and the next</td>
+</tr>
+</tbody></table>
+<p>The pedal needs four values per note because pianists often lift and re-press the pedal while a note is still sounding, to clear the old harmony without breaking the melody. A single value at each onset would miss that gesture.</p>
+<h2>The model: a rectified-flow transformer</h2>
+<p>Many performances of the same score are equally good. Two great pianists can take very different tempos through the same passage. A model trained to predict the single most likely value would average those choices and produce a flat compromise. I wanted a model that samples one plausible interpretation at a time, so I used a generative method called rectified flow.</p>
+<p>Rectified flow starts from random noise and moves it, step by step, toward something that looks like real data. During training, the model sees a real performance mixed with noise in some proportion, called the flow time <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi></mrow><annotation encoding="application/x-tex">t</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6151em;"></span><span class="mord mathnormal">t</span></span></span></span>, and learns which direction leads from that mixture toward the real performance. To generate, it starts at <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">t = 0</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6151em;"></span><span class="mord mathnormal">t</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">0</span></span></span></span> with pure noise and follows its own predicted directions to <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">t = 1</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6151em;"></span><span class="mord mathnormal">t</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">1</span></span></span></span>. Each starting point ends at a different performance, which gives genuine variety between samples.</p>
+<figure class="project-figure">
+  <a href="/images/listening-pianist/rectified-flow-toy.webp"><img src="/images/listening-pianist/rectified-flow-toy.webp" width="1920" height="800" loading="lazy" alt="Toy illustration: grey points of random noise on the left move along nearly straight lines to two clusters of teal points on the right."></a>
+  <figcaption>A two-dimensional toy example of rectified flow, drawn for this page and separate from the trained model. Noise points on the left travel toward two clusters, which stand in for two styles of playing a phrase. In the real model each point has thousands of dimensions, one group of numbers per note.</figcaption>
+</figure>
+
+<p>If <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">x_0</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> is noise and <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">x_1</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> is a real performance, a training example at time <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi></mrow><annotation encoding="application/x-tex">t</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6151em;"></span><span class="mord mathnormal">t</span></span></span></span> is the straight-line mix</p>
+<span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>x</mi><mi>t</mi></msub><mo>=</mo><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>t</mi><mo stretchy="false">)</mo><mtext> </mtext><msub><mi>x</mi><mn>0</mn></msub><mo>+</mo><mi>t</mi><mtext> </mtext><msub><mi>x</mi><mn>1</mn></msub><mo separator="true">,</mo></mrow><annotation encoding="application/x-tex">x_t = (1 - t)\,x_0 + t\,x_1 ,</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord">1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">t</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.8095em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">t</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span></span></span></span></span>
+<p>and the network <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>v</mi><mi>θ</mi></msub></mrow><annotation encoding="application/x-tex">v_\theta</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">v</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0278em;">θ</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> is trained so that <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>v</mi><mi>θ</mi></msub><mo stretchy="false">(</mo><msub><mi>x</mi><mi>t</mi></msub><mo separator="true">,</mo><mi>t</mi><mo separator="true">,</mo><mtext>score</mtext><mo stretchy="false">)</mo><mo>≈</mo><msub><mi>x</mi><mn>1</mn></msub><mo>−</mo><msub><mi>x</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">v_\theta(x_t, t, \text{score}) \approx x_1 - x_0</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">v</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0278em;">θ</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">t</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord text"><span class="mord">score</span></span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.7333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>, the direction of that line. Generation then takes 32 small Euler steps, <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>←</mo><mi>x</mi><mo>+</mo><mstyle scriptlevel="0" displaystyle="false"><mfrac><mn>1</mn><mn>32</mn></mfrac></mstyle><mtext> </mtext><msub><mi>v</mi><mi>θ</mi></msub><mo stretchy="false">(</mo><mi>x</mi><mo separator="true">,</mo><mi>t</mi><mo separator="true">,</mo><mtext>score</mtext><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">x \leftarrow x + \tfrac{1}{32}\,v_\theta(x, t, \text{score})</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">←</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1.1901em;vertical-align:-0.345em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8451em;"><span style="top:-2.655em;"><span class="pstrut" style="height:3em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">32</span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.394em;"><span class="pstrut" style="height:3em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">1</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.345em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">v</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0278em;">θ</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">t</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord text"><span class="mord">score</span></span><span class="mclose">)</span></span></span></span>, from <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">t = 0</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6151em;"></span><span class="mord mathnormal">t</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">0</span></span></span></span> to <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">t = 1</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6151em;"></span><span class="mord mathnormal">t</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">1</span></span></span></span>.</p>
+<p>The network itself is a transformer with 12 blocks, 768 channels wide, and 85 million parameters. It reads the score in windows of 512 notes that overlap by half, so a long piece is performed in consistent sections.</p>
+<figure class="project-figure">
+  <a href="/images/listening-pianist/architecture.svg"><img src="/images/listening-pianist/architecture.svg" width="960" height="520" loading="lazy" alt="Architecture diagram. The score becomes 28 features per note. Together with optional conditioning (pianist, six style controls, revealed values) and a noisy performance, it enters the 12-block FlowPerformer transformer. After 32 Euler steps it outputs tempo, timing, velocity, articulation and four pedal values per note, which become performance MIDI, then audio through the sample engine and a room."></a>
+  <figcaption>The full system. Conditioning inputs are optional. With none of them, the model plays the score in a generic style.</figcaption>
+</figure>
+
+<h3>Steering an interpretation</h3>
+<p>Three kinds of optional input let a user shape the result.</p>
+<ul>
+<li>A <strong>pianist embedding</strong> conditions the model on the style of one of 155 pianists who have at least 20 performances in the training data, or on a weighted mix of several. These embeddings come from recordings by those pianists, so the output is a performance in a learned style, never a recording of that person.</li>
+<li><strong>Six style controls</strong> (tempo, rubato, loudness, dynamic range, articulation and pedal) act like knobs. Each is a standardized score computed over a whole training performance, so asking for more rubato changes the character of the entire piece.</li>
+<li><strong>Revealed values</strong> fix part of the answer. For example, a user can draw a tempo curve and let the model fill in loudness, articulation and pedal to match. I call this conductor mode.</li>
+</ul>
+<p>During training each of these inputs is dropped at random, which is what lets the model also play with none of them.</p>
+<h2>Training on 1.8 billion notes</h2>
+<p>Good training data for this task is scarce. The ideal example is a performance recorded on a piano with key and pedal sensors, aligned note by note with its score. Only a few hundred such performances are public. Audio transcriptions of performances are far more plentiful but noisier, and many performances come with no score at all. I used all three kinds, in three stages that move from plentiful data to precise data.</p>
+<figure class="project-figure">
+  <a href="/images/listening-pianist/training.svg"><img src="/images/listening-pianist/training.svg" width="960" height="300" loading="lazy" alt="Three training stages. Stage 0 pretrains on 1.80 billion performed notes without scores. Stage 1 trains score-to-performance on about 96 thousand aligned pairs. Stage 2 fine-tunes on 710 ASAP performances with captured pedal."></a>
+  <figcaption>Each stage starts from the weights of the one before.</figcaption>
+</figure>
+
+<p>In pretraining, the model learns what piano playing looks like by filling in masked spans of performances that have no score. The corpus combines Aria-MIDI, the transcriptions in PianoCoRe and MAESTRO: 876,255 performances and 1,801,351,763 notes after filtering. Every performance of a piece held out for evaluation was removed first. A filter I tested separately caught all 79 held-out ASAP performances without removing any unrelated piece.</p>
+<p>The final stage uses only <a href="https://github.com/fosfrancesco/asap-dataset">ASAP</a>, whose performances were captured on instruments with a pedal sensor. Audio transcriptions record the pedal as either up or down, and earlier experiments showed that training on them made the model&#39;s pedal worse. Restricting the pedal to captured data let the model learn half pedaling, which pianists use constantly.</p>
+<h2>Making it sound like a piano</h2>
+<p>A performance MIDI file still needs an instrument. Common software synthesizers read the sustain pedal as a switch, on or off. That discards the half pedal the model had learned. I wrote a sample-based piano engine in Python on the Salamander Grand Piano library, a Yamaha C5 recorded at 16 velocity layers by Alexander Holm (CC BY 3.0).</p>
+<p>The engine picks the nearest recorded key and velocity layer for each note and retunes it with the instrument&#39;s tuning table. It decides how quickly each string is damped from the pedal depth, checked every 5 ms. With the pedal above 80% of its travel the strings ring freely. Below 20% they are fully damped, and in between they decay at an intermediate rate. Bass strings take longer to stop than treble strings, the highest keys have no dampers as on a real grand, and the library&#39;s key-release and pedal noises are mixed in. A synthetic concert hall or studio room is added for listening only. Evaluation always compares dry audio.</p>
+<h2>Listening</h2>
+<p>These three clips play the same opening passage of Chopin&#39;s Ballade No. 4 in F minor, Op. 52, through the same piano engine and hall. The piece was in the held-out test set, so none of the models had been trained on it.</p>
+<figure class="project-figure">
+  <h3 id="lp-deadpan">The score as written</h3>
+  <audio controls preload="none" aria-labelledby="lp-deadpan" style="width:100%;max-width:34rem" src="/files/listening-pianist/ballade4-deadpan.mp3"><a href="/files/listening-pianist/ballade4-deadpan.mp3">Play the deadpan MP3</a></audio>
+  <figcaption>Constant tempo, constant velocity and no pedal. This is the baseline every model has to improve on.</figcaption>
+</figure>
+
+<figure class="project-figure">
+  <h3 id="lp-v3">Listening Pianist</h3>
+  <audio controls preload="none" aria-labelledby="lp-v3" style="width:100%;max-width:34rem" src="/files/listening-pianist/ballade4-v3.mp3"><a href="/files/listening-pianist/ballade4-v3.mp3">Play the Listening Pianist MP3</a></audio>
+  <figcaption>One sample from the final model with no pianist or style conditioning.</figcaption>
+</figure>
+
+<figure class="project-figure">
+  <h3 id="lp-pt">Pianist Transformer</h3>
+  <audio controls preload="none" aria-labelledby="lp-pt" style="width:100%;max-width:34rem" src="/files/listening-pianist/ballade4-pianist-transformer.mp3"><a href="/files/listening-pianist/ballade4-pianist-transformer.mp3">Play the Pianist Transformer MP3</a></audio>
+  <figcaption>The released Pianist Transformer model on the same passage, rendered the same way.</figcaption>
+</figure>
+
+<p>Over the whole ballade, the tempo curves show how each system shapes time. The human line is one of the 12 recorded performances of this piece in the test set.</p>
+<figure class="project-figure">
+  <a href="/images/listening-pianist/tempo-curves.webp"><img src="/images/listening-pianist/tempo-curves.webp" width="1920" height="840" loading="lazy" alt="Tempo over the bars of Chopin's Ballade No. 4 for the deadpan score, Pianist Transformer, a human pianist and Listening Pianist. Both models follow the human's slowing at bar 7 and the surge near bar 77; the human pushes harder between bars 40 and 70."></a>
+  <figcaption>Tempo across Chopin's Ballade No. 4, smoothed over five beats. Both models follow the large shape of the human reading, including the surge near bar 77. The human takes the middle section, bars 40 to 70, considerably faster than either model.</figcaption>
+</figure>
+
+<h2>How I measured it</h2>
+<p>Comparing performances is hard because there is no single correct answer. I used several complementary measures, each computed on pieces the models never saw, against every available human performance of the same piece.</p>
+<ul>
+<li><strong>Correlations</strong> compare a model&#39;s per-note curves (velocity, tempo and articulation) with each human&#39;s. A high tempo correlation means the model slows down and speeds up in the same places as people do, even if the amounts differ.</li>
+<li><strong>Energy score</strong> compares the set of four sampled performances with the set of human performances. It rewards being close to the humans and also rewards variety between samples, as long as that variety resembles the variety among the humans. Lower is better. It is the main number I used to compare systems.</li>
+<li><strong>Nearest-human distance</strong> measures how close each sample comes to its closest human performance. It slightly favors flat playing, so I only read it alongside the others.</li>
+<li><strong>Distribution distances</strong> (Jensen-Shannon divergence) check that the overall statistics of velocity, note length, time between onsets and pedal depth match human playing. I report these both with my own binning and with the metric used by the Pianist Transformer authors.</li>
+</ul>
+<p>With only a handful of pieces, differences between systems can easily come from which pieces happened to be in the test set. To check, I used a paired bootstrap over pieces. The comparison is recomputed 10,000 times on random resamples of the pieces, and a difference counts as resolved only when its 95% interval excludes zero.</p>
+<h2>The pedal that looked wrong</h2>
+<p>Midway through, the pedal distance for the final model jumped from 0.05 to 0.24, which looked like a serious regression. Before changing the model, I checked what the pianists&#39; pedal data looked like. At 45% of note onsets, the human pianists in ASAP have the pedal somewhere between up and down. The model&#39;s distribution of pedal depths matched theirs closely.</p>
+<figure class="project-figure">
+  <a href="/images/listening-pianist/pedal-eighths.webp"><img src="/images/listening-pianist/pedal-eighths.webp" width="1600" height="720" loading="lazy" alt="Bar chart of pedal depth at note onsets in eight bins from up to down. Human pianists and the model have nearly the same shares in every bin: about 27% and 25% fully up, about 31% and 27% fully down, and the rest spread across partial depths."></a>
+  <figcaption>Pedal depth at each note onset on the validation pieces, in eighths of the pedal's travel. Human values come from the pedal sensor.</figcaption>
+</figure>
+
+<p>The metric was the problem. It had compared pedal values in 128 bins, one per MIDI controller step, so a pedal at 83 against a human&#39;s 84 counted as a complete miss. The model averages the pedal across the notes of a chord, so it rarely landed on exactly the integers the sensor wrote. Measured in eighths of the travel, the divergence is 0.007. A second issue was that the larger validation set used transcribed pedals with only two values, which no continuous pedal can match bin for bin. I changed the metric and left the model unchanged.</p>
+<h2>Results on the held-out test</h2>
+<p>The test set is 15 works from ASAP (Bach, Beethoven, Chopin, Liszt and Schubert) with 74 human performances. I opened it once, after freezing the model, the code and the evaluation, and compared five other systems:</p>
+<ul>
+<li><strong>Pianist Transformer</strong>, a recent large transformer for expressive performance, using its released weights.</li>
+<li><strong>PianoFlow</strong> from SyMuPe, also a flow-based model, using its released weights.</li>
+<li><strong>DExter</strong>, a diffusion model, retrained on my data split.</li>
+<li>A hand-written <strong>rule-based</strong> performer.</li>
+<li><strong>Deadpan</strong>, the score played exactly as written.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>System</th>
+<th>Velocity corr. ↑</th>
+<th>Tempo corr. ↑</th>
+<th>Articulation corr. ↑</th>
+<th>Energy ↓</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Listening Pianist</td>
+<td>0.574</td>
+<td><strong>0.620</strong></td>
+<td>0.414</td>
+<td><strong>1.260</strong></td>
+</tr>
+<tr>
+<td>Pianist Transformer</td>
+<td>0.503</td>
+<td>0.421</td>
+<td><strong>0.501</strong></td>
+<td>1.418</td>
+</tr>
+<tr>
+<td>PianoFlow</td>
+<td><strong>0.580</strong></td>
+<td>0.406</td>
+<td>0.469</td>
+<td>1.348</td>
+</tr>
+<tr>
+<td>DExter (retrained)</td>
+<td>0.204</td>
+<td>0.178</td>
+<td>0.137</td>
+<td>2.216</td>
+</tr>
+<tr>
+<td>Rules</td>
+<td>0.450</td>
+<td>0.532</td>
+<td>0.096</td>
+<td>2.144</td>
+</tr>
+<tr>
+<td>Deadpan</td>
+<td>n/a</td>
+<td>0.107</td>
+<td>0.034</td>
+<td>2.407</td>
+</tr>
+</tbody></table>
+<figure class="project-figure">
+  <a href="/images/listening-pianist/test-results.webp"><img src="/images/listening-pianist/test-results.webp" width="2100" height="720" loading="lazy" alt="Difference between Listening Pianist and each published model on five metrics with 95% intervals. Against Pianist Transformer, Listening Pianist is better on velocity, tempo and energy and worse on articulation. Against PianoFlow, it is better on tempo, and the other differences include zero."></a>
+  <figcaption>Paired bootstrap over the 15 test works. Points right of zero favor Listening Pianist; a filled point means the 95% interval excludes zero.</figcaption>
+</figure>
+
+<p>Tempo is the clearest result. Listening Pianist&#39;s tempo correlation is 0.20 higher than both Pianist Transformer and PianoFlow, and both differences are resolved. It also has the best energy score, resolved against Pianist Transformer, and the closest overall distributions (mean divergence 0.021, compared with 0.063 and 0.087). Its loudness follows the written dynamics as closely as the human pianists&#39; does: a rank correlation of 0.33 for both. Velocity is level with PianoFlow and better than Pianist Transformer.</p>
+<p>Articulation is where it falls short. Pianist Transformer holds notes for lengths closer to the human players&#39; (+0.087, resolved), and PianoFlow is close to a resolved lead as well. On a larger validation set Listening Pianist had led Pianist Transformer on articulation, so that advantage did not carry over to the test works.</p>
+<p>Two caveats matter for reading these numbers. The test covers one training seed, four samples per work and 15 works. In addition, Pianist Transformer and PianoFlow were trained on large corpora that may include these same pieces (PianoFlow&#39;s training data includes a version of ASAP), which would favor them. Listening Pianist never saw any performance of the test works.</p>
+<h2>Ideas that did not survive</h2>
+<p>The original plan included more structure than the final model has. I tested each idea and kept only what helped.</p>
+<ul>
+<li><strong>A bar-level planner</strong> that first sketched a tempo and loudness plan and then filled in notes. Plans taken from real performances helped, but the planner&#39;s own generated plans did not beat letting the model decide directly.</li>
+<li><strong>Body-aware features</strong>, such as hand stretch and leap distance, to capture effects like a slight delay before a large jump. They gave a small gain in a small model. I left them out of the final model, which can see leaps and stretches directly in the pitches and timing it reads.</li>
+<li><strong>Reward fine-tuning</strong> toward following the score&#39;s markings, such as hairpins, accents, staccatos and fermatas, checked automatically. The model obeyed the markings more often but sounded less natural, so I left it out.</li>
+</ul>
+<h2>Credits and responsible use</h2>
+<p>The Salamander Grand Piano samples are by Alexander Holm under CC BY 3.0. The model&#39;s training data includes corpora licensed for non-commercial use, so the weights are for non-commercial research. Several of the pianists available for conditioning are living artists. The model learns statistics from their recordings and does not reproduce their playing, and its output should never be presented as their performance.</p>
+</div></main>
+  </div>
+  <footer><span>© 2026 Rodrigo Andrade</span></footer>
+</body></html>
