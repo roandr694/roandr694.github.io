@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 300" width="960" height="300" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif">
+  <rect width="960" height="300" fill="#fcfbf8"/>
+  <defs>
+    <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#69716a"/></marker>
+  </defs>
+  <g font-size="13" fill="#292e2b">
+    <text x="24" y="30" font-size="11" fill="#69716a" letter-spacing="1">DATA, FROM PLENTIFUL TO PRECISE</text>
+
+    <rect x="24" y="44" width="280" height="230" rx="8" fill="#fff" stroke="#c9cec3"/>
+    <text x="44" y="72" font-size="11" fill="#257c71" font-weight="650" letter-spacing="1">STAGE 0 · PRETRAINING</text>
+    <text x="44" y="98" font-weight="650" font-size="15">1.80 billion performed notes</text>
+    <text x="44" y="120" font-size="11.5" fill="#69716a">876k performances with no score:</text>
+    <text x="44" y="136" font-size="11.5" fill="#69716a">Aria-MIDI, PianoCoRe transcriptions,</text>
+    <text x="44" y="152" font-size="11.5" fill="#69716a">MAESTRO</text>
+    <text x="44" y="182" font-size="11.5">Task: fill in masked spans</text>
+    <text x="44" y="198" font-size="11.5">of timing and loudness</text>
+    <text x="44" y="228" font-size="11" fill="#69716a">200k steps · about 17 h on one</text>
+    <text x="44" y="244" font-size="11" fill="#69716a">RTX 5070</text>
+    <rect x="44" y="256" width="240" height="6" rx="3" fill="#257c71"/>
+
+    <rect x="340" y="44" width="280" height="230" rx="8" fill="#fff" stroke="#c9cec3"/>
+    <text x="360" y="72" font-size="11" fill="#257c71" font-weight="650" letter-spacing="1">STAGE 1 · SCORE TO PERFORMANCE</text>
+    <text x="360" y="98" font-weight="650" font-size="15">~96k aligned pairs</text>
+    <text x="360" y="120" font-size="11.5" fill="#69716a">PianoCoRe transcriptions matched</text>
+    <text x="360" y="136" font-size="11.5" fill="#69716a">note by note to their scores,</text>
+    <text x="360" y="152" font-size="11.5" fill="#69716a">plus ASAP</text>
+    <text x="360" y="182" font-size="11.5">Learns the flow from noise to</text>
+    <text x="360" y="198" font-size="11.5">a performance of this score</text>
+    <text x="360" y="228" font-size="11" fill="#69716a">60k steps · pianist ids, controls,</text>
+    <text x="360" y="244" font-size="11" fill="#69716a">revealed values randomly dropped</text>
+    <rect x="360" y="256" width="120" height="6" rx="3" fill="#315b49"/>
+
+    <rect x="656" y="44" width="280" height="230" rx="8" fill="#fff" stroke="#c9cec3"/>
+    <text x="676" y="72" font-size="11" fill="#a43c64" font-weight="650" letter-spacing="1">STAGE 2 · CAPTURED MIDI</text>
+    <text x="676" y="98" font-weight="650" font-size="15">710 ASAP performances</text>
+    <text x="676" y="120" font-size="11.5" fill="#69716a">recorded on sensor-equipped pianos,</text>
+    <text x="676" y="136" font-size="11.5" fill="#69716a">so the pedal depth is measured,</text>
+    <text x="676" y="152" font-size="11.5" fill="#69716a">not guessed from audio</text>
+    <text x="676" y="182" font-size="11.5">The only teacher for the</text>
+    <text x="676" y="198" font-size="11.5">continuous (half) pedal</text>
+    <text x="676" y="228" font-size="11" fill="#69716a">5k steps</text>
+    <rect x="676" y="256" width="30" height="6" rx="3" fill="#a43c64"/>
+
+    <line x1="304" y1="159" x2="336" y2="159" stroke="#69716a" stroke-width="1.4" marker-end="url(#b)"/>
+    <line x1="620" y1="159" x2="652" y2="159" stroke="#69716a" stroke-width="1.4" marker-end="url(#b)"/>
+  </g>
+</svg>

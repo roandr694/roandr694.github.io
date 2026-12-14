@@ -49,6 +49,22 @@
     ]
   },
   {
+    "slug": "listening-pianist",
+    "math": true,
+    "year": "2026",
+    "category": "Generative models · Music performance",
+    "title": "Listening Pianist: expressive piano from a score",
+    "summary": "A score-to-performance model that plays sheet music with human timing, dynamics, articulation and half pedaling. An 85M-parameter rectified-flow transformer pretrained on 1.8 billion notes, with a sample-based piano engine and a held-out comparison against Pianist Transformer and PianoFlow.",
+    "lead": "Listening Pianist reads a score and decides, note by note, how a pianist might play it: where to stretch time, which notes to bring out, how long to hold them and how deep to press the pedal. On 15 held-out works it shaped tempo closer to human pianists than the two published models I compared it with.",
+    "media": {
+      "image": "/images/listening-pianist/hero.webp",
+      "thumbnail": "/images/listening-pianist/card.webp",
+      "alt": "Piano roll of the model's performance of the coda of Chopin's Ballade No. 4: green note bars in rising and falling runs, darker for louder notes, with the sustain-pedal depth drawn as a gold band underneath.",
+      "thumbnailAlt": "Piano roll of a generated performance with its pedal depth",
+      "caption": "A 16-second passage from the coda of Chopin's Ballade No. 4 as performed by the model. Each bar is a note, darker for a harder key strike. The gold band at the bottom is the sustain pedal's depth, which rises and falls continuously."
+    }
+  },
+  {
     "slug": "structure-aware-dj-transitions",
     "year": "2026",
     "category": "Sequence modeling · Music information retrieval",
